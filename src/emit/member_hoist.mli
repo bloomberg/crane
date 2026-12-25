@@ -48,4 +48,14 @@ val split_named :
 (** [declared_only d] is [d] with the body of each member it leaves as an
     [Out_of_line_declaration] dropped: what writing [d] names, as opposed to
     what the definitions written after it name. *)
-val declared_only : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+val declared_only : 'p Cpp_ir.Decl.t -> 'p Cpp_ir.Decl.t
+
+(** [split_apart decls] is [decls] with the members that can be defined in
+    the implementation file left as declarations, and those definitions: the
+    members of structs that are no templates, unless they are no more than
+    the return of a small expression, which stays where every caller can
+    inline it.  A header holding such a definition has every unit including
+    it compile it again.  A definition [decls] holds already, hoisted by
+    {!split_group} or {!split_named}, is among them. *)
+val split_apart :
+  ('a * Cpp_ir.Lowered.Decl.t) list -> ('a * Cpp_ir.Lowered.Decl.t) list * ('a * Cpp_ir.Lowered.Decl.t) list

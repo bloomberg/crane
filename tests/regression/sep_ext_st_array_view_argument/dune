@@ -11,7 +11,7 @@
  (deps sep_ext_st_array_view_argument.t.cpp Datatypes.cpp Datatypes.h List.cpp List.h ST.cpp ST.h SepExtStArrayViewArgument.cpp SepExtStArrayViewArgument.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_st_array_view_argument.t.exe sep_ext_st_array_view_argument.t.cpp SepExtStArrayViewArgument.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_st_array_view_argument.t.exe sep_ext_st_array_view_argument.t.cpp SepExtStArrayViewArgument.cpp Datatypes.cpp List.cpp ST.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_st_array_view_argument.t.exe)

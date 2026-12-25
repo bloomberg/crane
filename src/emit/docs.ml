@@ -187,7 +187,7 @@ let rec subject_of (ctx : Unit_plan.Cpp_state.render_ctx) type_params (d : I.Res
          | Declaration _ -> true
          | Definition _ -> ctx.in_struct || Option.is_empty (Unit_plan.Cpp_names.out_of_line_scope ctx ref_)) ->
     Some (Callable {ref_; params = named_params shape; type_params})
-  | Struct {ref_ = r; _} | Variable {ref_ = r; _} | Concept (r, _) | Type_alias {name = r; _} | Enum {ref_ = r; _} ->
+  | Struct {ref_ = r; _} | Variable {ref_ = r; _} | Extern_variable (r, _) | Concept (r, _) | Type_alias {name = r; _} | Enum {ref_ = r; _} ->
     Some (Global r)
   | Function _ | Namespace _ | Static_assert _ | Struct_forward_declaration _ | Merged_struct_members _
   | Member_definition _ ->

@@ -1,4 +1,5 @@
 #include "NumOps.h"
+#include <variant>
 
 #include "Num.h"
 

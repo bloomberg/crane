@@ -314,6 +314,7 @@ let rec decl v : 'p Decl.t -> unit = function
   | Variable x ->
     v.type_ x.type_;
     v.expr x.init
+  | Extern_variable (_, t) -> v.type_ t
   | Concept (_, e) | Static_assert (e, _) -> v.expr e
   | Type_alias a ->
     template_parameters v a.type_params;

@@ -11,7 +11,7 @@
  (deps sep_ext_pair_nested_any.t.cpp Datatypes.cpp Datatypes.h SepExtPairNestedAny.cpp SepExtPairNestedAny.h Specif.cpp Specif.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_pair_nested_any.t.exe sep_ext_pair_nested_any.t.cpp SepExtPairNestedAny.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_pair_nested_any.t.exe sep_ext_pair_nested_any.t.cpp SepExtPairNestedAny.cpp Datatypes.cpp Specif.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_pair_nested_any.t.exe)

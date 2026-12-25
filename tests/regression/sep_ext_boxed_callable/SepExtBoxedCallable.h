@@ -62,6 +62,5 @@ uint64_t app2(F &&g, uint64_t x, uint64_t x0) {
     return crane::any_cast<uint64_t>(n);
   }
 }();
-const std::pair<std::pair<uint64_t, uint64_t>, uint64_t> results =
-    std::make_pair(std::make_pair(direct, passed_via_let), passed_via_field);
+extern const std::pair<std::pair<uint64_t, uint64_t>, uint64_t> results;
 } // namespace SepExtBoxedCallable

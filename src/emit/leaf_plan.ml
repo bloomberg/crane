@@ -95,7 +95,7 @@ module Ir = struct
       Option.cata (fun (w : Namespace.wrapper) -> [w.ref_]) [] w @ List.concat_map declared_globals ds
     | Function f -> List.map fst (f.path.outer :: f.path.inner)
     | Struct s | Merged_struct_members s -> (s.ref_ :: concepts s.type_params) @ List.concat_map field s.fields
-    | Variable x -> [x.ref_]
+    | Variable {ref_ = r; _} | Extern_variable (r, _) -> [r]
     | Type_alias a -> a.name :: concepts a.type_params
     | Struct_forward_declaration (tps, r) -> r :: concepts tps
     | Member_definition m ->
@@ -135,7 +135,9 @@ module Ir = struct
         [frame; entered frame (template_body m.type_params @ [Unit_plan.Cpp_resolution.Inductive_struct m.owner])]
       | Merged_struct_members s ->
         [frame; entered frame ((Unit_plan.Cpp_resolution.In_struct :: template_body s.type_params) @ [Inductive_struct s.ref_])]
-      | Variable _ | Concept _ | Static_assert _ | Type_alias _ | Struct_forward_declaration _ | Enum _ -> [frame]
+      | Variable _ | Extern_variable _ | Concept _ | Static_assert _ | Type_alias _ | Struct_forward_declaration _
+      | Enum _ ->
+        [frame]
     in
     decl [] d
 
@@ -152,7 +154,8 @@ module Ir = struct
         | [Struct _] when w.merges -> []
         | _ -> List.concat_map (decl (Unit_plan.Cpp_resolution.In_struct :: frame)) members )
       | Function f -> [(frame, Unit_plan.Cpp_resolution.Out_of_line_scope (fst f.path.outer))]
-      | Struct _ | Member_definition _ | Merged_struct_members _ | Variable _ | Concept _ | Static_assert _
+      | Struct _ | Member_definition _ | Merged_struct_members _ | Variable _ | Extern_variable _ | Concept _
+      | Static_assert _
       | Type_alias _ | Struct_forward_declaration _ | Enum _ ->
         []
     in

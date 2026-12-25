@@ -2,7 +2,6 @@
 /// @file
 
 #include "Num.h"
-#include "NumOps.h"
 
 namespace NumDec {
 /// A function on `num` in a file whose name begins with the type's, as

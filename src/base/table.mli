@@ -1347,6 +1347,10 @@ val extract_callback : string option -> qualid -> unit
 (** The imports of the customs the unit's files write. *)
 val get_custom_imports : unit -> string list
 
+(** The imports of the customs given, as {!get_custom_imports} gives those
+    of the customs written. *)
+val custom_imports : Core.Ref.User.Set.t -> string list
+
 (** Plan the custom references the unit's files write, from what was
     generated ahead of them: their imports are {!get_custom_imports}. *)
 val plan_written_customs : Core.Ref.User.Set.t -> unit

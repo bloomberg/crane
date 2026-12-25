@@ -42,7 +42,5 @@ template <S2 Z> struct K2 {
 };
 
 using KK2 = K2<YY>;
-const bool res =
-    Nat::eqb(Nat::add(Nat::add(H::g(true), KK::h(false)), KK2::h2(true)),
-             Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())));
+extern const bool res;
 } // namespace SepExtFunctorModtypeViaApplication

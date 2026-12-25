@@ -11,7 +11,7 @@
  (deps sep_ext_functor_modtype_via_application.t.cpp Datatypes.cpp Datatypes.h Inner.cpp Inner.h Nat.cpp Nat.h SepExtFunctorModtypeViaApplication.cpp SepExtFunctorModtypeViaApplication.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_functor_modtype_via_application.t.exe sep_ext_functor_modtype_via_application.t.cpp Nat.cpp Inner.cpp SepExtFunctorModtypeViaApplication.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_functor_modtype_via_application.t.exe sep_ext_functor_modtype_via_application.t.cpp Nat.cpp Inner.cpp SepExtFunctorModtypeViaApplication.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_functor_modtype_via_application.t.exe)

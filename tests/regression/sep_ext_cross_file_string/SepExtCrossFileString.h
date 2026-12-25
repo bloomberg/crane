@@ -1,9 +1,6 @@
 #pragma once
 /// @file
 
-#include <variant>
-
-#include "Ascii.h"
 #include "Datatypes.h"
 #include "String_.h"
 

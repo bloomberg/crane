@@ -13,12 +13,9 @@
 
 #include "small_vector.h"
 #include <cstdint>
-#include <utility>
-#include <variant>
 
 #include "Datatypes.h"
 #include "SepExtAliasFieldInstr.h"
-#include "SepExtAliasFieldOps.h"
 #include "SepExtAliasFieldTree.h"
 
 namespace SepExtLoopifyAliasField {

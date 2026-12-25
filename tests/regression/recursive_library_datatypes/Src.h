@@ -30,10 +30,7 @@ struct T {
     return this->template t_rect<P>(t0);
   }
 
-  uint64_t get() const {
-    const auto &[n] = *this;
-    return n;
-  }
+  uint64_t get() const;
 };
 
 const uint64_t r = T::t0(4).get() + UINT64_C(2);

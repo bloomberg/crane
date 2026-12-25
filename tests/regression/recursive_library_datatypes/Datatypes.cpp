@@ -1,6 +1,10 @@
 #include "Datatypes.h"
 
 namespace Datatypes {
+crane::obj Empty_set::Empty_set_rect() const {
+  throw std::logic_error("absurd case");
+}
+
 bool implb(bool b1, bool b2) {
   if (b1) {
     return b2;

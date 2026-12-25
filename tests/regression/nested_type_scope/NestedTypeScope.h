@@ -75,11 +75,7 @@ using RM = RuleMod<Tags>;
     Datatypes::Prod<Tags::Tag_, Datatypes::Nat>::pair(
         Tags::Tag_::BAR,
         Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())))))))))))))))))))))))))))))))))))))))))));
-const RM::Rule my_rule2 = Datatypes::Prod<Tags::Tag_, Datatypes::Nat>::pair(
-    Tags::Tag_::BAZ,
-    Datatypes::Nat::s(
-        Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::s(
-            Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o()))))))));
+extern const RM::Rule my_rule2;
 Tags::Tag get_tag(const RM::Rule &p);
-const Tags::Tag test_tag = get_tag(my_rule);
+extern const Tags::Tag test_tag;
 } // namespace NestedTypeScope

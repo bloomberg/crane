@@ -11,7 +11,7 @@
  (deps deque_element_cast.t.cpp DequeElementCast.cpp DequeElementCast.h Specif.cpp Specif.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_element_cast.t.exe deque_element_cast.t.cpp DequeElementCast.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_element_cast.t.exe deque_element_cast.t.cpp DequeElementCast.cpp Specif.cpp)))
 (rule
  (alias runtest)
  (deps deque_element_cast.t.exe)

@@ -11,7 +11,7 @@
  (deps sep_ext_cross_module.t.cpp Datatypes.cpp Datatypes.h List.cpp List.h SepExtCrossModule.cpp SepExtCrossModule.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_cross_module.t.exe sep_ext_cross_module.t.cpp SepExtCrossModule.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_cross_module.t.exe sep_ext_cross_module.t.cpp SepExtCrossModule.cpp Datatypes.cpp List.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_cross_module.t.exe)

@@ -11,7 +11,7 @@
  (deps sep_ext_functor_include.t.cpp Datatypes.cpp Datatypes.h Nat.cpp Nat.h Ord.cpp Ord.h SepExtFunctorInclude.cpp SepExtFunctorInclude.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_functor_include.t.exe sep_ext_functor_include.t.cpp Nat.cpp Ord.cpp SepExtFunctorInclude.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_functor_include.t.exe sep_ext_functor_include.t.cpp Nat.cpp Ord.cpp SepExtFunctorInclude.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_functor_include.t.exe)

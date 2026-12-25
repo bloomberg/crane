@@ -455,6 +455,7 @@ let rec decl m : 'p Decl.t -> 'p Decl.t = function
   | Variable v ->
     let init = m.expr v.init in
     Variable {v with type_ = m.type_ v.type_; init}
+  | Extern_variable (r, t) -> Extern_variable (r, m.type_ t)
   | Concept (r, e) -> Concept (r, m.expr e)
   | Static_assert (e, s) -> Static_assert (m.expr e, s)
   | Type_alias a ->

@@ -10,12 +10,9 @@
 
 #include "shared_block.h"
 #include <cstdint>
-#include <stm_adapter.h>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
-
-#include "STM.h"
 
 namespace SepExtStmCheckRuntimeHeader {
 struct SepExtStmCheckRuntimeHeader {

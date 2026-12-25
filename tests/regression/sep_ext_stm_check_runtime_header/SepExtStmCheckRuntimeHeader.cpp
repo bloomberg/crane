@@ -1,4 +1,5 @@
 #include "SepExtStmCheckRuntimeHeader.h"
+#include <stm_adapter.h>
 
 #include "STM.h"
 

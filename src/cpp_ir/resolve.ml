@@ -404,6 +404,7 @@ let rec decl : l Decl.t -> r Decl.t = function
   | Function f -> Function (function_ f)
   | Struct s -> Struct (struct_ s)
   | Variable v -> Variable {ref_ = v.ref_; type_ = type_ v.type_; init = expr v.init; constexpr = constexpr v.constexpr}
+  | Extern_variable (r, t) -> Extern_variable (r, type_ t)
   | Concept (r, e) -> Concept (r, expr e)
   | Static_assert (e, m) -> Static_assert (expr e, m)
   | Type_alias a ->

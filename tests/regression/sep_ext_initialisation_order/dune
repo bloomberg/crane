@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h SepExtInitOrderLookup.cpp SepExtInitOrderLookup.h SepExtInitOrderTable.cpp SepExtInitOrderTable.h SepExtInitialisationOrder.cpp SepExtInitialisationOrder.h)
+ (deps SepExtInitOrderLookup.vo SepExtInitOrderTable.vo SepExtInitialisationOrder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h SepExtInitOrderLookup.cpp SepExtInitOrderLookup.h SepExtInitOrderTable.cpp SepExtInitOrderTable.h SepExtInitialisationOrder.cpp SepExtInitialisationOrder.h)))
+(rule
+ (targets sep_ext_initialisation_order.t.exe)
+ (deps sep_ext_initialisation_order.t.cpp Datatypes.cpp Datatypes.h SepExtInitOrderLookup.cpp SepExtInitOrderLookup.h SepExtInitOrderTable.cpp SepExtInitOrderTable.h SepExtInitialisationOrder.cpp SepExtInitialisationOrder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_initialisation_order.t.exe sep_ext_initialisation_order.t.cpp SepExtInitialisationOrder.cpp Datatypes.cpp SepExtInitOrderLookup.cpp SepExtInitOrderTable.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_initialisation_order.t.exe)
+ (action (run ./sep_ext_initialisation_order.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtInitOrderLookup.vo SepExtInitOrderTable.vo SepExtInitialisationOrder.vo)
+ (action (progn)))

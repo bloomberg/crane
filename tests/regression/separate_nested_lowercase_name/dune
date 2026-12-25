@@ -11,7 +11,7 @@
  (deps separate_nested_lowercase_name.t.cpp Datatypes.cpp Datatypes.h SeparateNestedLowercaseName.cpp SeparateNestedLowercaseName.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_nested_lowercase_name.t.exe separate_nested_lowercase_name.t.cpp SeparateNestedLowercaseName.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_nested_lowercase_name.t.exe separate_nested_lowercase_name.t.cpp SeparateNestedLowercaseName.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps separate_nested_lowercase_name.t.exe)

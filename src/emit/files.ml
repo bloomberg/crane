@@ -3847,6 +3847,49 @@ let prepare_file cx u program ~is_header f s =
 
 let file_uses prepared = prepared.uses
 
+type named = {
+  files : ModPath.Set.t;
+  customs : Core.Ref.User.Set.t;
+  headers : Base.Table.header list;
+}
+
+let named_in_header cx u prepared s =
+  let unit_files = List.filter_map (fun (mp, _) -> if is_modfile mp then Some mp else None) s in
+  let leaves =
+    List.map
+      (function
+        | Cpp_ast.Declaration d -> Cpp_ast.Declaration {d with decl = Member_hoist.declared_only d.decl}
+        | Absorbed d -> Absorbed {d with decl = Member_hoist.declared_only d.decl}
+        | leaf -> leaf )
+      (Cpp_ast.declarations_in_order prepared.scheduled)
+  in
+  let keys =
+    List.concat_map (fun leaf -> List.map snd (Leaf_plan.unprinted_names u leaf @ Concepts.names_requested cx u leaf)) leaves
+    @ structure_module_names cx s
+  in
+  let decls = List.filter_map (function Cpp_ast.Declaration {decl; _} | Absorbed {decl; _} -> Some decl | _ -> None) leaves in
+  let types = function
+    | Cpp_ast.Fields {fields; _} -> List.map snd fields
+    | Synthesised_template {body; _} -> [body]
+    | Assertion {subject = Instance {args; _}; _} -> args
+    | _ -> []
+  in
+  let globals = List.concat_map Cpp_passes.Demands.globals_of_decl decls in
+  { files =
+      ModPath.Set.of_list
+        ( List.filter_map (Base.Common.file_named_by ~unit_files) globals
+        @ List.filter_map (Unit_plan.Cpp_names.file_named_by_key ~unit_files) keys );
+    customs =
+      List.fold_left
+        (fun customs -> function Unit_plan.Cpp_resolution.Custom_text r -> Core.Ref.User.Set.add r customs | _ -> customs)
+        Core.Ref.User.Set.empty keys;
+    headers =
+      List.sort_uniq Stdlib.compare
+        ( List.concat_map (Cpp_passes.Demands.of_decl u) decls
+        @ List.concat_map (Cpp_passes.Demands.of_type u) (List.concat_map types leaves)
+        @ List.concat_map (Cpp_passes.Demands.of_modtype_concept u) (Entities.generated_concepts ())
+        @ List.concat_map (Cpp_passes.Demands.of_type u) (Entities.generated_record_field_types ()) ) }
+
 let print_file prepared =
   Base.State.bind Leaf_plan.forwarded_structs prepared.forwarded_structs @@ fun () ->
   Print.start_ctor_alias_census ();

@@ -11,7 +11,7 @@
  (deps undecl_tvar_template.t.cpp Datatypes.cpp Datatypes.h UndeclTvarTemplate.cpp UndeclTvarTemplate.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} undecl_tvar_template.t.exe undecl_tvar_template.t.cpp UndeclTvarTemplate.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} undecl_tvar_template.t.exe undecl_tvar_template.t.cpp UndeclTvarTemplate.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps undecl_tvar_template.t.exe)

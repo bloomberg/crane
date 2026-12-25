@@ -9,11 +9,7 @@
 #define CRANE_NON_ATOMIC_RC 1
 #include "crane_variant.h"
 #include "rc.h"
-#include <crane_fn.h>
 #include <cstdint>
-
-#include "BinNums.h"
-#include "BinPos.h"
 
 namespace SeparateMemoryFlagsAfterRuntimeHeader {
 struct SeparateMemoryFlagsAfterRuntimeHeader {

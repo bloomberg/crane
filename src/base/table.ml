@@ -3645,7 +3645,8 @@ let signature_imports types =
   Core.Ref.Can.Set.fold (fun r acc -> get_ref_import_list r @ acc) (List.fold_left refs Core.Ref.Can.Set.empty types) []
 
 (* The imports of the customs the unit's files write. *)
-let get_custom_imports () = StringSet.elements (imports_of ~types:false (written_customs ()))
+let custom_imports customs = StringSet.elements (imports_of ~types:false customs)
+let get_custom_imports () = custom_imports (written_customs ())
 
 let warn_borrowed_standard_header =
   CWarnings.create ~name:"crane-mapping-standard-header" ~category:CWarnings.CoreCategories.extraction

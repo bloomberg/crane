@@ -11,7 +11,7 @@
  (deps sep_ext_tuple_any.t.cpp Datatypes.cpp Datatypes.h SepExtTupleAny.cpp SepExtTupleAny.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_tuple_any.t.exe sep_ext_tuple_any.t.cpp SepExtTupleAny.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_tuple_any.t.exe sep_ext_tuple_any.t.cpp SepExtTupleAny.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_tuple_any.t.exe)

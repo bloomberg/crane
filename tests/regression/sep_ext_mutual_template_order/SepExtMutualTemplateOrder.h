@@ -1,7 +1,6 @@
 #pragma once
 /// @file
 
-#include "Tr.h"
 #include "Ty.h"
 
 namespace SepExtMutualTemplateOrder {

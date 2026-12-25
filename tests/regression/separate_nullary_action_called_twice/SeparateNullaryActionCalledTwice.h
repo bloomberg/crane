@@ -4,7 +4,6 @@
 /// none, and a use of it is one call, `p()`. Expected: `t` prints "x".
 
 #include <cstdint>
-#include <iostream>
 
 namespace SeparateNullaryActionCalledTwice {
 struct SeparateNullaryActionCalledTwice {

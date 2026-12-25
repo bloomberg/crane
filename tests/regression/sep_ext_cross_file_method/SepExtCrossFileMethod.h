@@ -1,9 +1,8 @@
 #pragma once
 /// @file
 
-#include "Num.h"
-#include "NumDec.h"
+#include "NumOps.h"
 
 namespace SepExtCrossFileMethod {
-const bool use_it = NumDec::num_le_two(Num::Num::succ(Num::Num::zero()));
+extern const bool use_it;
 } // namespace SepExtCrossFileMethod

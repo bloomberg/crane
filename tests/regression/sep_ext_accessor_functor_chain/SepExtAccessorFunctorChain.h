@@ -38,5 +38,5 @@ struct N {
 };
 
 using P = ParserFn<N>;
-const uint64_t result = P::run(UINT64_C(3));
+extern const uint64_t result;
 } // namespace SepExtAccessorFunctorChain

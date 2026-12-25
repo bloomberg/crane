@@ -294,7 +294,7 @@ let rec decl ~written taken (d : decl) : decl =
       | o -> o
     in
     Member_definition {md with type_params; member}
-  | Function _ | Variable _ | Concept _ | Static_assert _ | Enum _ -> d
+  | Function _ | Variable _ | Extern_variable _ | Concept _ | Static_assert _ | Enum _ -> d
 
 (* Every name [d] writes: its types' variables and names, the globals it
    names, its locals and its structs' members.  An invented name renamed

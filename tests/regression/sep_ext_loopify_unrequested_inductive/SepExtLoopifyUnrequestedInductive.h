@@ -16,12 +16,9 @@
 
 #include "small_vector.h"
 #include <cstdint>
-#include <utility>
-#include <variant>
 
 #include "Datatypes.h"
 #include "SepExtLoopifyInstr.h"
-#include "SepExtLoopifyOps.h"
 #include "SepExtLoopifyTree.h"
 
 namespace SepExtLoopifyUnrequestedInductive {

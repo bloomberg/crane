@@ -52,8 +52,5 @@ using token = Specif::SigT<Datatypes::Nat, sem_ty>;
 /// `any_cast<pair<any,any>>`. At runtime `produce` has type
 /// `std::pair<std::optional<List<SigT<nat,std::any>>>,bool>`, not
 /// `std::pair<std::any,std::any>`, so the cast throws `bad_any_cast`.
-const bool use_it = []() -> bool {
-  auto [_, b] = produce;
-  return b;
-}();
+extern const bool use_it;
 } // namespace SepExtPairNestedAny

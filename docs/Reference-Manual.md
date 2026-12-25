@@ -58,7 +58,9 @@ Crane Extraction TestCompile "<output path>" <qualid> ... <qualid>.
   dependencies together and prints the result.
 * `Crane Separate Extraction` writes one `.h`/`.cpp` pair per Rocq library
   the definitions and their dependencies come from, each including the
-  headers of the libraries it uses.
+  headers of the libraries it uses. Compile and link every `.cpp` it writes:
+  a header holds declarations of what its `.cpp` defines (see
+  [What a header defines](#what-a-header-defines)).
 * `Crane Extraction Library <ident>` extracts the loaded library `<ident>`
   to files named after it; `Crane Recursive Extraction Library` also extracts
   every library it depends on.
@@ -895,6 +897,33 @@ Axiom larger : nat -> nat -> nat.
 
 A `Crane Extract Monad` spelling with no `From` clause naming anything but
 builtin types and placeholders warns (`crane-mapping-without-header`).
+
+### What a header defines
+
+A generated header defines templates and types, and declares the functions
+its `.cpp` defines. The files of a `Crane Separate Extraction` define as
+much as they can in the `.cpp`, once, rather than in every unit including
+the header:
+
+* the methods and destructor of a type that is not a template, except a
+  method that only returns a small expression, which stays in the header
+  where callers can inline it;
+* the constants that no constant's initialiser reads, directly or through
+  the functions it calls. The header declares them `extern const`.
+
+A constant that an initialiser may read stays defined in the header, as
+`[[gnu::used]] inline const`, so that each unit including it initialises it
+first: C++ does not order the initialisation of different units. Crane knows
+only the initialisers it extracts. In hand-written C++, do not call extracted
+functions from the initialiser of a global; call them from `main` onwards.
+
+Such a header also includes only what its own text names, and the headers of
+the constants its unit's initialisers read; the `.cpp` includes what the
+function bodies need. C++ that uses a library should include that library's
+header itself, not rely on another's including it.
+
+Units extracted one by one may write the same type each, so all of these
+stay `inline` in the header of a `Crane Extraction`.
 
 ---
 

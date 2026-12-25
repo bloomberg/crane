@@ -11,7 +11,7 @@
  (deps sep_ext_loopify_unrequested_inductive.t.cpp Datatypes.cpp Datatypes.h SepExtLoopifyInstr.cpp SepExtLoopifyInstr.h SepExtLoopifyOps.cpp SepExtLoopifyOps.h SepExtLoopifyTree.cpp SepExtLoopifyTree.h SepExtLoopifyUnrequestedInductive.cpp SepExtLoopifyUnrequestedInductive.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_loopify_unrequested_inductive.t.exe sep_ext_loopify_unrequested_inductive.t.cpp SepExtLoopifyUnrequestedInductive.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_loopify_unrequested_inductive.t.exe sep_ext_loopify_unrequested_inductive.t.cpp SepExtLoopifyUnrequestedInductive.cpp Datatypes.cpp SepExtLoopifyInstr.cpp SepExtLoopifyOps.cpp SepExtLoopifyTree.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_loopify_unrequested_inductive.t.exe)

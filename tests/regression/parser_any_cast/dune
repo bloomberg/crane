@@ -11,7 +11,7 @@
  (deps parser_any_cast.t.cpp Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h List.cpp List.h ListDef.cpp ListDef.h ParserAnyCast.cpp ParserAnyCast.h Specif.cpp Specif.h String_.cpp String_.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} parser_any_cast.t.exe parser_any_cast.t.cpp ParserAnyCast.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} parser_any_cast.t.exe parser_any_cast.t.cpp ParserAnyCast.cpp Ascii.cpp Datatypes.cpp List.cpp ListDef.cpp Specif.cpp String_.cpp)))
 (rule
  (alias runtest)
  (deps parser_any_cast.t.exe)

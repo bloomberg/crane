@@ -1,4 +1,6 @@
 #include "STM.h"
+#include <stm_adapter.h>
+#include <variant>
 
 namespace STM {
 void check(bool b) {

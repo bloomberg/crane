@@ -17,5 +17,5 @@ namespace OptionalDerefMethodCall {
 std::optional<OptionalDerefTy::D> pick(uint64_t n);
 std::optional<uint64_t> pick2(uint64_t n);
 std::optional<uint64_t> g(uint64_t n);
-const std::optional<uint64_t> f = g(3);
+extern const std::optional<uint64_t> f;
 } // namespace OptionalDerefMethodCall

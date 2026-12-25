@@ -638,6 +638,16 @@ show that nothing depends on it):
    [`cpp_ast/modtype_concept.ml`](../src/cpp_ast/modtype_concept.ml) and
    spelled by [`emit/concepts.ml`](../src/emit/concepts.ml).
 
+A separate extraction leaves in a header only what every including unit
+needs. [`emit/member_hoist.ml`](../src/emit/member_hoist.ml)
+(`split_apart`) moves the members of non-template structs at namespace scope
+to the implementation file. [`core_passes/initialisation.ml`](../src/core_passes/initialisation.ml)
+reads the whole program for the constants no initialiser reads, which the
+header declares `extern`, and for the files declaring the values each file's
+initialisers read, whose headers its own must include even where nothing in
+it names them. Past those, the header includes only what the scheduled
+header names (`Emit.Files.named_in_header`).
+
 Generation returns the header requirements of both files as a value. The
 driver passes these to the preamble and, under `CRANE_CHECK_IR`, compares
 them with the header uses observed during printing. A mapped type's headers

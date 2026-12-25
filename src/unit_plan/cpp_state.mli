@@ -445,6 +445,17 @@ val note_program_reads : Core.Ref.Can.Set.t -> unit
     see the CppIR [Variable] case of {!Emit.Print}'s declaration printer. *)
 val read_by_a_function : Names.GlobRef.t -> bool
 
+(** [note_constants_apart s], before any unit of a separate extraction is
+    generated: [s] is the constants no initialiser of the program reads
+    ({!Core_passes.Initialisation.analyse}). *)
+val note_constants_apart : Core.Ref.Can.Set.t -> unit
+
+(** Whether the constant [r] is defined in its unit's implementation file
+    and declared [extern] in the header, rather than defined in the header
+    and initialised by every unit including it.  None is unless
+    {!note_constants_apart} says so. *)
+val defined_apart : Names.GlobRef.t -> bool
+
 (** {2 Template static accessors} *)
 
 (** The definitions written as function accessors (Meyers singletons)

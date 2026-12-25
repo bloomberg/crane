@@ -11,7 +11,7 @@
  (deps sll_pair_cast.t.cpp Datatypes.cpp Datatypes.h SllPairCast.cpp SllPairCast.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sll_pair_cast.t.exe sll_pair_cast.t.cpp SllPairCast.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sll_pair_cast.t.exe sll_pair_cast.t.cpp SllPairCast.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps sll_pair_cast.t.exe)

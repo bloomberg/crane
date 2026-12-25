@@ -1,4 +1,5 @@
 #include "Nat.h"
+#include <variant>
 
 #include "Datatypes.h"
 

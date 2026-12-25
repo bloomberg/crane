@@ -19,4 +19,6 @@ std::optional<uint64_t> g(uint64_t n) {
   return _cs.has_value() ? std::make_optional<uint64_t>((*_cs).low())
                          : pick2(n);
 }
+
+const std::optional<uint64_t> f = g(3);
 } // namespace OptionalDerefMethodCall

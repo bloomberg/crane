@@ -3,4 +3,9 @@
 #include "Datatypes.h"
 #include "Specif.h"
 
-namespace SepExtPairNestedAny {} // namespace SepExtPairNestedAny
+namespace SepExtPairNestedAny {
+const bool use_it = []() -> bool {
+  auto [_, b] = produce;
+  return b;
+}();
+} // namespace SepExtPairNestedAny

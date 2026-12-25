@@ -40,12 +40,6 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  uint64_t low() const {
-    if (std::holds_alternative<E>(this->v())) {
-      return 0;
-    }
-    const auto &[n] = std::get<D0>(this->v());
-    return n;
-  }
+  uint64_t low() const;
 };
 } // namespace OptionalDerefTy

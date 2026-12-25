@@ -1,4 +1,5 @@
 #include "SeparateNullaryActionCalledTwice.h"
+#include <iostream>
 
 namespace SeparateNullaryActionCalledTwice {
 void SeparateNullaryActionCalledTwice::p() { std::cout << "x"; }

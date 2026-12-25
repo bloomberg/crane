@@ -1450,6 +1450,9 @@ and Decl : sig
     | Function of 'p Function.t
     | Struct of 'p Struct.t
     | Variable of 'p Variable.t
+    | Extern_variable of GlobRef.t * 'p Type.t
+        (** a variable the implementation file defines, declared [extern] in
+            the header *)
     | Concept of GlobRef.t * 'p Expr.t
     | Static_assert of 'p Expr.t * string option
     | Type_alias of 'p Type_alias.t

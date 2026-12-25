@@ -11,7 +11,7 @@
  (deps sep_ext_ns_alias_in_functor.t.cpp Datatypes.cpp Datatypes.h SepExtNsAliasInFunctor.cpp SepExtNsAliasInFunctor.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_ns_alias_in_functor.t.exe sep_ext_ns_alias_in_functor.t.cpp SepExtNsAliasInFunctor.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_ns_alias_in_functor.t.exe sep_ext_ns_alias_in_functor.t.cpp SepExtNsAliasInFunctor.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_ns_alias_in_functor.t.exe)

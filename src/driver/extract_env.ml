@@ -678,11 +678,11 @@ let mk_include_quoted s = str ("#include \"" ^ s ^ "\"")
 (** True when BDE (Bloomberg Development Environment) mode is active. *)
 let is_bde () = String.equal (Base.Table.std_lib ()) "BDE"
 
-(** Generates the [#include] block for a C++ implementation file.
-    Standard and custom headers are omitted for non-BDE mode because they
-    are already included transitively via the component's own header (both
-    share the same accumulator). *)
-let header fn () =
+(** Generates the [#include] block for a C++ implementation file: the
+    component's own header, then [own], the standard and mapped headers
+    only the implementation asks for.  In BDE mode every one is included
+    again. *)
+let header ?(own = []) fn () =
   (* The producing binary, named by the artifact itself under [CRANE_STAMP]:
      see {!Base.Table.stamp_build}.  The implementation file is stamped as well as
      the header because both are compared, and a witness on one of two files
@@ -719,14 +719,14 @@ let header fn () =
     ++ fnl2 ()
     ++ str "}"
   else
-    self_include ++ fnl2 ()
+    self_include ++ prlist (fun h -> mk_include h ++ fnl ()) own ++ fnl2 ()
 
 (** Generates the header file preamble: [#pragma once], includes, and BDE
     concept boilerplate (if applicable). *)
-let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.unit_config) ~headers si () =
+let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.unit_config) ~headers ~imports si () =
   (* Headers of the units that already emitted libraries this one depends on
      come first: they are the reason those declarations are absent below. *)
-  let imps = List.map (fun u -> u ^ ".h") unit_includes @ get_custom_imports () in
+  let imps = List.map (fun u -> u ^ ".h") unit_includes @ imports in
   let standard_headers = List.filter_map (function Base.Table.Standard h -> Some h | Runtime _ -> None) headers in
   let himports =
     if is_bde () then header_imports_bsl @ List.map bde_standard_header standard_headers
@@ -1560,7 +1560,7 @@ let unit_library core =
     the plan, then writes and formats them.  Returns what the next unit of
     a separate extraction starts from ({!Accumulated_plan.for_next_unit}). *)
 let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(prunable = fun _ -> false)
-    ?(report_unused = ignore)
+    ?(report_unused = ignore) ?(read_files = fun _ -> None)
   ?(earlier = Accumulated_plan.start ~accessors:Unit_plan.Cpp_state.no_accessors)
     (fn, si, mo) dry (loops : Core_to_control.Loop_facts.t) (core : Core_plan.Normal_form.t) =
   Base.Table.with_header_observations @@ fun observed_headers ->
@@ -1714,12 +1714,37 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
       ++ fnl ()
   in
   let opened = List.filter !opened_filter (opened_libraries ()) in
-  (* The header includes every file either of the unit's files names, so a
-     unit including a function's header also includes the header of each
-     value the function's body reads -- and initialises that value first
-     ([[gnu::used]] inline, see the printer's Dasgn): there is no unit that
-     includes a function but not a value it reads, unless the topological
-     filter dropped a named file. *)
+  (* What the header itself includes.  In a separate extraction of a whole
+     program ([read_files] knows what its initialisers read) it includes the
+     files it names, and those of the values its unit's initialisers read, at
+     any depth: a function's body is in another unit, and a value it reads has
+     to be initialised by the unit running the initialiser that calls it
+     ([[gnu::used]] inline, see the printer's [Variable]) -- before that
+     initialiser, and so ahead of it in the header.  The implementation
+     includes what is left.  Otherwise the header includes every file either
+     of the unit's files names. *)
+  let header_opened, header_headers, header_imports =
+    match (List.map fst struc, fn) with
+    | [mp], Some _ when not (is_bde ()) -> (
+      match read_files mp with
+      | None -> (opened, headers, get_custom_imports ())
+      | Some read ->
+        let named = Emit.Files.named_in_header cx u intf written in
+        ( List.filter (fun mp -> ModPath.Set.mem mp named.files || ModPath.Set.mem mp read) opened
+          @ List.filter (fun mp' -> not (List.exists (ModPath.equal mp') opened || ModPath.equal mp mp')) (ModPath.Set.elements read),
+          (* The runtime headers fix the unit's policies together. *)
+          List.filter
+            (function Base.Table.Runtime _ -> true | Standard _ as h -> List.mem h named.headers)
+            headers,
+          Base.Table.custom_imports named.customs ) )
+    | _ -> (opened, headers, get_custom_imports ())
+  in
+  let own_headers =
+    let standard = List.filter_map (function Base.Table.Standard h -> Some h | Runtime _ -> None) in
+    List.filter
+      (fun h -> not (List.mem h (standard header_headers) || List.mem h header_imports))
+      (CList.uniquize (standard headers @ get_custom_imports ()))
+  in
   if Base.Probe.checking () then
     List.iter
       (fun mp ->
@@ -1746,7 +1771,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   let comment = get_comment () in
   ( try
       (* The real printing of the implementation *)
-      pp_with ft (header fn ());
+      pp_with ft (header ~own:own_headers fn ());
       pp_with ft (d.preamble mo comment opened unsafe_needs);
       pp_with ft ns_open;
       pp_with ft body_impl;
@@ -1809,8 +1834,9 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
       let sig_buf = Buffer.create 65536 in
       let ft = formatter false sig_buf in
       ( try
-          pp_with ft (spec_header ~unit_includes ~file_doc:(Emit.Docs.file (unit_library core)) ~config:plan.config ~headers (Some si) ());
-          pp_with ft (d.sig_preamble mo comment opened unsafe_needs);
+          pp_with ft (spec_header ~unit_includes ~file_doc:(Emit.Docs.file (unit_library core)) ~config:plan.config ~headers:header_headers
+                         ~imports:header_imports (Some si) ());
+          pp_with ft (d.sig_preamble mo comment header_opened unsafe_needs);
           pp_with ft bake_decls;
           pp_with ft ns_open;
           pp_with ft body_hstruct;
@@ -1828,7 +1854,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     let ft = formatter false buf in
     try
       pp_with ft (fnl2 () ++ str "/* Signature (.h) */" ++ fnl ());
-      pp_with ft (spec_header ~unit_includes ~config:plan.config ~headers None ());
+      pp_with ft (spec_header ~unit_includes ~config:plan.config ~headers ~imports:(get_custom_imports ()) None ());
       pp_with ft (d.sig_preamble mo comment opened unsafe_needs);
       pp_with ft ns_open;
       pp_with ft body_hstruct;
@@ -2098,7 +2124,7 @@ let full_extraction_exports ?(validate = true) ~opaque_access f lr =
     each in a namespace of its own: [Separate Extraction]'s layout, and
     [Extraction Library]'s.  The file of a library [dry] says is rendered but
     not written. *)
-let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
+let print_per_library cx ~whole_program ~dry loops (core : Core_plan.Normal_form.t) =
   let struc = Core_plan.Normal_form.structure core in
   (* Run all per-unit cleanup in [~finally] so state is reset even when the
      body aborts. *)
@@ -2255,6 +2281,19 @@ let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
         if not (String.equal ns (ns_of_modfile mp)) then
           Base.Common.rename_file_namespace mp ns )
     struc;
+  (* A library extracted alone does not know what the initialisers of the
+     libraries extracted after it read. *)
+  let is_constant r ty =
+    not (Base.Table.is_any_custom r || declared_function r ty || Core_to_cpp.Instances.is_typeclass_instance ty)
+  in
+  let initialisation = if whole_program then Some (Core_passes.Initialisation.analyse ~is_constant struc) else None in
+  Option.iter
+    (fun (i : Core_passes.Initialisation.t) -> Unit_plan.Cpp_state.note_constants_apart i.apart)
+    initialisation;
+  let read_files mp =
+    Option.bind initialisation (fun (i : Core_passes.Initialisation.t) ->
+        Option.flatten (ModPath.Map.find_opt mp i.read_files) )
+  in
   let print earlier (mp, unit) =
     match (mp, Core_plan.Normal_form.structure unit) with
     | MPfile _, [(_, sel)] ->
@@ -2275,7 +2314,7 @@ let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
             | Some j -> j < current_idx
             | None -> true);
         Fun.protect ~finally:(fun () -> opened_filter := fun _ -> true) @@ fun () ->
-        print_structure_to_file cx ~namespace:(Some ns) ~earlier (module_filename mp) (dry mp) loops unit
+        print_structure_to_file cx ~read_files ~namespace:(Some ns) ~earlier (module_filename mp) (dry mp) loops unit
       end
     | _ -> assert false
   in
@@ -2359,7 +2398,7 @@ let separate_extraction ~opaque_access lr =
         user_err
           (str "Separate Extraction from inside a module is not supported.") )
     (Core_passes.Phase.modules core);
-  freeze cx core (print_per_library cx ~dry:(fun _ -> false))
+  freeze cx core (print_per_library cx ~whole_program:true ~dry:(fun _ -> false))
 
 (** {2 Simple extraction in the Rocq toplevel. The vernacular command is
     \verb!Extraction! [qualid]} *)
@@ -2412,7 +2451,7 @@ let extraction_library ~opaque_access is_rec CAst.{loc; v = m} =
     | MPfile dir -> (not is_rec) && not (DirPath.equal dir dir_m)
     | _ -> false
   in
-  freeze cx core (print_per_library cx ~dry)
+  freeze cx core (print_per_library cx ~whole_program:false ~dry)
 
 (* Helper to detect if we're running under dune (for test output formatting).
    When INSIDE_DUNE=1 is set in the environment, we emit machine-parseable

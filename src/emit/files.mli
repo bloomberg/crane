@@ -35,6 +35,20 @@ type prepared_file
 (** The entities used to prepare the file. *)
 val file_uses : prepared_file -> Cpp_passes.Unit_program.uses
 
+(** What a header names: the files its names are qualified by, the customs it
+    writes, and the headers its text asks for. *)
+type named = {
+  files : Names.ModPath.Set.t;
+  customs : Core.Ref.User.Set.t;
+  headers : Base.Table.header list;
+}
+
+(** [named_in_header cx u header s] is what the prepared header [header] of
+    the unit [s] names.  The bodies of what it declares and the
+    implementation defines are not among it. *)
+val named_in_header :
+  Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> prepared_file -> Core.Program.t -> named
+
 (** C++ backend hooks for file preparation, printing and the preamble. *)
 val cpp_descr : (Core_to_cpp.Lowering_state.t, prepared_file) Backend.t
 

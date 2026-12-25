@@ -11,7 +11,7 @@
  (deps any_cast_dangling_pair_ref.t.cpp AnyCastDanglingPairRef.cpp AnyCastDanglingPairRef.h Datatypes.cpp Datatypes.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} any_cast_dangling_pair_ref.t.exe any_cast_dangling_pair_ref.t.cpp AnyCastDanglingPairRef.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} any_cast_dangling_pair_ref.t.exe any_cast_dangling_pair_ref.t.cpp AnyCastDanglingPairRef.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps any_cast_dangling_pair_ref.t.exe)

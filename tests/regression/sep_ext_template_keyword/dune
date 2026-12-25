@@ -11,7 +11,7 @@
  (deps sep_ext_template_keyword.t.cpp Datatypes.cpp Datatypes.h SepExtTemplateKeyword.cpp SepExtTemplateKeyword.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_template_keyword.t.exe sep_ext_template_keyword.t.cpp SepExtTemplateKeyword.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_template_keyword.t.exe sep_ext_template_keyword.t.cpp SepExtTemplateKeyword.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_template_keyword.t.exe)

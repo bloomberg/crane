@@ -117,19 +117,21 @@ let template_kinds cx struc =
     struc;
   List.rev !kinds
 
-(** What a declaration written in the header alone generates: its
+(** What a declaration whose types the header alone writes generates: its
     declarations; the member definitions that cross a cycle at namespace
-    scope, written after the whole group ({!Member_hoist}); and, for an
-    inductive promoted to its module's struct, whether that struct derives
+    scope, written after the whole group ({!Member_hoist}); the member
+    definitions the implementation file writes instead
+    ({!Member_hoist.split_apart}); and, for an inductive promoted to its module's struct, whether that struct derives
     from [enable_shared_from_this]. *)
 type header_generation = {
   decls : generated;
   member_defs : generated;
+  apart : generated;
   promoted_sft : bool option;
 }
 
 (** A header generation of [decls] alone. *)
-let declarations_only decls = {decls; member_defs = []; promoted_sft = None}
+let declarations_only decls = {decls; member_defs = []; apart = []; promoted_sft = None}
 
 (** How the header writes a module's body: inside a struct or not, and with
     the module's class concepts already declared ahead of its struct or not,
@@ -599,7 +601,17 @@ let ind_header_decls cx scope kn (ind : Core.Inductive.t) =
         in
         (group, defs)
     in
-    {decls = forward_decls @ group; member_defs; promoted_sft = !promoted_sft}
+    (* Only in a separate extraction, where a type has one unit: two units
+       extracted each on its own may both write it, and its members, defined
+       [inline] in each header, are then one definition to the linker. *)
+    let group, member_defs, apart =
+      if not (at_namespace_scope && Base.Table.modular ()) then (group, member_defs, [])
+      else
+        let group, apart = Member_hoist.split_apart group in
+        let member_defs, hoisted_apart = Member_hoist.split_apart member_defs in
+        (group, member_defs, apart @ hoisted_apart)
+    in
+    {decls = forward_decls @ group; member_defs; apart; promoted_sft = !promoted_sft}
 
 (** The step an instance's struct takes before its methods are planned
     and generated, the same in both. *)
@@ -1144,7 +1156,7 @@ let finished_declared cx ~fallback g d = finished_of cx ~what:"a declaration" (f
 (** The views of [funs] a file writes, finished: a definition in the file
     that holds it, and in the header a declaration of a definition the
     implementation file holds. *)
-let function_views cx ~is_header ~lifted_inline ~fallback scope funs =
+let function_views cx ~is_header ~in_struct ~lifted_inline ~fallback scope funs =
   let paired = finalized cx ~fallback funs in
   (* Functions of one group the header defines may call one another, and at
      namespace scope a call is looked up where it is written: a struct sees
@@ -1191,7 +1203,12 @@ let function_views cx ~is_header ~lifted_inline ~fallback scope funs =
           | Implementation, true -> [with_env (Function_entity.declaration e)]
           | Header, false -> [] )
         | Finished_declaration d ->
-          if is_header then [with_env (finished_declared cx ~fallback g d)] else []
+          ( match finished_declared cx ~fallback g d with
+          | Variable {ref_; type_; constexpr = Ineligible; _} as d
+            when (not in_struct) && Unit_plan.Cpp_state.defined_apart ref_ ->
+            let declared : Cpp_ir.Resolved.Decl.t = Extern_variable (ref_, type_) in
+            [with_env (if is_header then declared else d)]
+          | d -> if is_header then [with_env d] else [] )
       in
       lifted @ views )
     paired
@@ -1597,21 +1614,31 @@ let headers_generated : (ModPath.t * (header_generation * Cpp_ir.Lowered.Decl.t 
 
 let () = Base.State.on_reset Base.State.Unit (fun () -> Node_table.reset headers_generated)
 
+(* Whether the header generated [d] in the module [module_]. *)
+let header_generated ~module_ d =
+  let recorded, _ = in_node_table headers_generated d in
+  List.exists (fun (mp, _) -> ModPath.equal mp module_) (recorded ())
+
 let same_header_generation a b =
   same_generated a.decls b.decls
   && same_generated a.member_defs b.member_defs
+  && same_generated a.apart b.apart
   && a.promoted_sft = b.promoted_sft
 
-(** The ids of what the header writes for [d], generated as [g]: its
-    member definitions, then its declarations. *)
+(** The ids of what [d], generated as [g], writes: its member definitions,
+    its declarations, then the definitions the implementation writes. *)
 let header_ids d (g : header_generation) =
   let owner = source (decl_entity d) in
-  (numbered owner g.member_defs, numbered ~from:(List.length g.member_defs) owner g.decls)
+  let first_decl = List.length g.member_defs in
+  let first_apart = first_decl + List.length g.decls in
+  ( numbered owner g.member_defs,
+    numbered ~from:first_decl owner g.decls,
+    numbered ~from:first_apart owner g.apart )
 
 (** Every declaration {!header_ids} numbers. *)
 let header_declarations d g =
-  let member_defs, decls = header_ids d g in
-  member_defs @ decls
+  let member_defs, decls, apart = header_ids d g in
+  member_defs @ decls @ apart
 
 (** [header_entity d gen] is what the declaration [d] generates for the
     header ([gen ()]), with the helpers lifted out of it, recorded as the
@@ -1672,11 +1699,11 @@ let generate_ahead cx ~module_ d =
       helpers }
   | Header_only gen ->
     let g, lifted = header_entity cx ~module_ d gen in
-    let member_def_ids, decl_ids = header_ids d g in
+    let member_def_ids, decl_ids, apart_ids = header_ids d g in
     let jobs ids ds = List.map2 (fun id (_, decl) -> Cpp_passes.Unit_program.job id decl) ids ds in
     { nothing_ahead with
-      entities = [entity (decl_entity d) (member_def_ids @ decl_ids) lifted];
-      finishing = jobs member_def_ids g.member_defs @ jobs decl_ids g.decls }
+      entities = [entity (decl_entity d) (member_def_ids @ decl_ids @ apart_ids) lifted];
+      finishing = jobs member_def_ids g.member_defs @ jobs decl_ids g.decls @ jobs apart_ids g.apart }
   | Nothing -> nothing_ahead
 
 let regenerate_ahead cx ~module_ d =
@@ -1700,17 +1727,26 @@ let decls_for cx ~is_header ctx ~module_ d =
       | By_element helpers -> (false, helpers)
       | Unwritten -> (false, [])
     in
-    { rendered = function_views cx ~is_header ~lifted_inline ~fallback:(decl_entity d) scope funs;
+    { rendered = function_views cx ~is_header ~in_struct:(planned_header_scope module_).in_struct ~lifted_inline
+        ~fallback:(decl_entity d) scope funs;
       helpers;
       member_defs = [] }
   | Header_only gen when is_header ->
     let g, helpers = header_entity cx ~module_ d gen in
-    let member_def_ids, decl_ids = header_ids d g in
+    let member_def_ids, decl_ids, _ = header_ids d g in
     { rendered = finished_header cx decl_ids g.decls; helpers; member_defs = finished_header cx member_def_ids
       g.member_defs }
   | Instance (r, a, t) when is_header ->
     let ds, helpers = instance_entity cx ~module_ r a t in
     { rendered = finished_instance cx r ds; helpers; member_defs = [] }
+  (* The header takes the generation and claims its helpers; the
+     implementation writes the definitions the header left out.  Where the
+     header generated nothing of [d], as of a class whose concept is
+     declared ahead of its module, neither does the implementation. *)
+  | Header_only gen when header_generated ~module_ d ->
+    let g, _ = peeking (fun () -> header_entity cx ~module_ d gen) in
+    let _, _, apart_ids = header_ids d g in
+    { rendered = finished_group cx ~what:"a member's definition" apart_ids g.apart; helpers = []; member_defs = [] }
   | Header_only _ | Instance _ | Nothing -> { rendered = []; helpers = []; member_defs = [] }
 
 let impl_decls cx = decls_for cx ~is_header:false

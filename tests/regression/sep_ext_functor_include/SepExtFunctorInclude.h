@@ -25,7 +25,5 @@ struct NatOrd {
 };
 
 using T = Tac<NatOrd>;
-const bool gt_two_one =
-    T::gtb(Datatypes::Nat::s(Datatypes::Nat::s(Datatypes::Nat::o())),
-           Datatypes::Nat::s(Datatypes::Nat::o()));
+extern const bool gt_two_one;
 } // namespace SepExtFunctorInclude

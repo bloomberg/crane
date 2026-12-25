@@ -1,4 +1,5 @@
 #include "SeparateMemoryFlagsAfterRuntimeHeader.h"
+#include <crane_fn.h>
 
 #include "BinNums.h"
 #include "BinPos.h"

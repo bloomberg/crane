@@ -732,6 +732,16 @@ let read_by_a_function r =
   | Some s -> Core.Ref.Can.Set.mem r s
   | None -> false
 
+(* The constants of a separate extraction the implementation file of their
+   unit defines, from the whole program before any unit is generated. *)
+let constants_apart : Core.Ref.Can.Set.t ref = owned_ref Core.Ref.Can.Set.empty
+
+let note_constants_apart s = constants_apart := s
+
+let defined_apart r =
+  (* The bake driver reads the constant it bakes by including the header. *)
+  Core.Ref.Can.Set.mem r !constants_apart && not (Base.Table.is_bake_root r)
+
 type accessors = Core_plan.Struct_plan.accessors
 
 let no_accessors = Core_plan.Struct_plan.no_accessors

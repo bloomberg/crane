@@ -19,8 +19,7 @@ namespace Datatypes {
 /// `Empty_set` is a datatype with no inhabitant.
 struct Empty_set {
   Empty_set() = delete;
-
-  crane::obj Empty_set_rect() const { throw std::logic_error("absurd case"); }
+  crane::obj Empty_set_rect() const;
 
   template <typename P> P Empty_set_rec() const {
     return this->Empty_set_rect();

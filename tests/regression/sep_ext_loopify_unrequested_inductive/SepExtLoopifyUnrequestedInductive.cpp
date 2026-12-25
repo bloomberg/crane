@@ -1,4 +1,6 @@
 #include "SepExtLoopifyUnrequestedInductive.h"
+#include <utility>
+#include <variant>
 
 #include "Datatypes.h"
 #include "SepExtLoopifyInstr.h"

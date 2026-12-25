@@ -461,6 +461,12 @@ let member_scopes (ctx : render_ctx) (t : ty) =
     Some (List.map (fun s -> Base.Cpp_name.Class s) scope.Core_plan.Scope_plan.qualifier)
   | _ -> None
 
+(** What a member of a struct that is no template is defined outside the
+    struct with: [inline] in the header, which many units include, and
+    nothing in the implementation, the one unit defining it. *)
+let defined_in_header (ctx : render_ctx) =
+  match ctx.file with Base.Common.Intf -> str "inline " | Impl -> mt ()
+
 (** A type's name as the type printer writes it: the qualifiers written in
     front of it, the name itself, whether a dependent qualifier in it asks
     for [typename], and whether it is followed by template arguments that
@@ -2334,7 +2340,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
     let noexcept_s = if mf_is_noexcept then str " noexcept" else mt () in
     (* [static] belongs to the declaration alone, and an out-of-line
        definition in a header needs [inline] unless a template already
-       exempts it from the one-definition rule. *)
+       exempts it from the one-definition rule ({!defined_in_header}). *)
     let static_s =
       match mode with
       | Defined _ -> mt ()
@@ -2345,7 +2351,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
       | Inline -> if mf_is_inline then str "inline " else mt ()
       | Declared -> mt ()
       | Defined (_, owner_tps) ->
-        if owner_tps = [] && mf_tparams = [] then str "inline " else mt ()
+        if owner_tps = [] && mf_tparams = [] then defined_in_header ctx else mt ()
     in
     let body_s = pp_list_stmt (pp_cpp_stmt ctx env []) mf_body in
     let read = I.Written.reads_as_printed mf_body in
@@ -2446,7 +2452,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
     | Defined (qual, owner_tps) ->
       pp_owner_template ctx owner_tps
       ++ h
-           ( (if owner_tps = [] then str "inline " else mt ())
+           ( (if owner_tps = [] then defined_in_header ctx else mt ())
            ++ qual ++ str "::~" ++ sname ++ str "() {" )
       ++ fnl ()
       ++ pp_list_stmt (pp_cpp_stmt ctx env []) body
@@ -3040,6 +3046,8 @@ and pp_leaf_decl ctx env (d : decl) =
         | true, true -> str "static constexpr "
         | true, false when Unit_plan.Cpp_names.read_by_a_function ctx id -> str "[[gnu::used]] static inline "
         | true, false -> str "static inline "
+        (* Declared [extern] in the header ({!Entities.function_views}). *)
+        | false, _ when ctx.file = Base.Common.Impl -> mt ()
         | false, false when Unit_plan.Cpp_names.read_by_a_function ctx id -> str "[[gnu::used]] inline "
         | false, true -> str "inline constexpr "
         | false, false -> mt ()
@@ -3079,6 +3087,8 @@ and pp_leaf_decl ctx env (d : decl) =
       ++ def
       ++ note
       ++ str ";" )
+  | Extern_variable (r, ty) ->
+    h (str "extern " ++ pp_type ctx ty ++ str " " ++ str (declared_name ctx Type r) ++ str ";")
   | Struct_forward_declaration (tparams, r) ->
     (* Named as the definition below is ({!struct_definition_name}). *)
     (pp_template_header ctx tparams ++ str "struct " ++ struct_definition_name ctx r ++ str ";")

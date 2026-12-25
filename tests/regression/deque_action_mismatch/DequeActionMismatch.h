@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <deque>
 #include <utility>
-#include <variant>
 
 #include "Specif.h"
 
@@ -43,6 +42,6 @@ apply_action(const Specif::SigT<Tag, crane::fn<crane::obj(crane::obj)>> &a,
 }();
 uint64_t get_length(const Specif::SigT<Tag, sem_ty> &v);
 uint64_t get_first(const Specif::SigT<Tag, sem_ty> &v);
-const uint64_t test_length = get_length(chain);
-const uint64_t test_first = get_first(chain);
+extern const uint64_t test_length;
+extern const uint64_t test_first;
 } // namespace DequeActionMismatch

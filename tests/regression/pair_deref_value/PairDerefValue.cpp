@@ -49,4 +49,7 @@ bool NatKey::key_eq_dec(const Datatypes::Nat &n, const Datatypes::Nat &x0) {
   }
   return _result;
 }
+
+const Datatypes::List<Datatypes::List<Datatypes::Nat>> test_result =
+    C::rhss_for(test_prods, Datatypes::Nat::s(Datatypes::Nat::o()));
 } // namespace PairDerefValue

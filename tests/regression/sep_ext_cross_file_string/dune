@@ -11,7 +11,7 @@
  (deps sep_ext_cross_file_string.t.cpp Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h SepExtCrossFileString.cpp SepExtCrossFileString.h String_.cpp String_.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_cross_file_string.t.exe sep_ext_cross_file_string.t.cpp SepExtCrossFileString.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_cross_file_string.t.exe sep_ext_cross_file_string.t.cpp SepExtCrossFileString.cpp Ascii.cpp Datatypes.cpp String_.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_cross_file_string.t.exe)

@@ -11,7 +11,7 @@
  (deps pair_indexed_inductive_any_cast.t.cpp Datatypes.cpp Datatypes.h PairIndexedInductiveAnyCast.cpp PairIndexedInductiveAnyCast.h (source_tree .)
   (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
-  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_indexed_inductive_any_cast.t.exe pair_indexed_inductive_any_cast.t.cpp PairIndexedInductiveAnyCast.cpp)))
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_indexed_inductive_any_cast.t.exe pair_indexed_inductive_any_cast.t.cpp PairIndexedInductiveAnyCast.cpp Datatypes.cpp)))
 (rule
  (alias runtest)
  (deps pair_indexed_inductive_any_cast.t.exe)

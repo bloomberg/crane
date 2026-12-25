@@ -1,4 +1,5 @@
 #include "SepExtCrossFileString.h"
+#include <variant>
 
 #include "Ascii.h"
 #include "Datatypes.h"

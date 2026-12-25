@@ -1,8 +1,6 @@
 #pragma once
 /// @file
 
-#include <variant>
-
 #include "Datatypes.h"
 
 namespace Nat {

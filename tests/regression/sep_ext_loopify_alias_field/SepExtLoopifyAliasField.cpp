@@ -1,4 +1,6 @@
 #include "SepExtLoopifyAliasField.h"
+#include <utility>
+#include <variant>
 
 #include "Datatypes.h"
 #include "SepExtAliasFieldInstr.h"
