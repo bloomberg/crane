@@ -549,6 +549,24 @@ let specialize_traversal defs members (fd : Core.Recursion.Definition.extracted)
 
 let unfold_continuations defs members body =
   let left = ref budget in
+  (* [e], a call of a definition that is no fixpoint, unfolded where that
+     takes a call of [members] out of every closure. *)
+  let unfolded e =
+    match e with
+    | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
+      when !left > 0
+           && (match Core.Ref.User.Map.find_opt use.callee defs with Some (Term _) -> true | _ -> false)
+           && List.exists (fun a -> enclosed_uses members a > 0) args -> (
+      let e' =
+        Option.bind (body_of defs use) (fun b ->
+            decr left;
+            Option.map (fun e -> Base.Core_util.normalize (subst_value_lets e)) (instantiate b args) )
+      in
+      match e' with
+      | Some e' when enclosed_uses members e' < enclosed_uses members e -> Some e'
+      | _ -> None )
+    | _ -> None
+  in
   let rec go e =
     match e with
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
@@ -564,18 +582,19 @@ let unfold_continuations defs members body =
         decr left;
         go e'
       | None -> Base.Core_util.ast_map go e )
-    | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
-      when !left > 0
-           && (match Core.Ref.User.Map.find_opt use.callee defs with Some (Term _) -> true | _ -> false)
-           && List.exists (fun a -> enclosed_uses members a > 0) args -> (
-      let unfolded =
-        Option.bind (body_of defs use) (fun b ->
-            decr left;
-            Option.map (fun e -> Base.Core_util.normalize (subst_value_lets e)) (instantiate b args) )
-      in
-      match unfolded with
-      | Some e' when enclosed_uses members e' < enclosed_uses members e -> go e'
-      | _ -> Base.Core_util.ast_map go e )
+    | Core.Expr.Apply {callee = Core.Expr.Global _; _} -> (
+      match unfolded e with
+      | Some e' -> go e'
+      | None -> (
+        (* A call unfolded inside an argument may be what kept this one's
+           closure closed: in [bind r (fun a => bind s (fun b => .. eval ..))]
+           the outer call takes [eval] out of every closure only once the
+           inner one has. *)
+        let left_before = !left in
+        let e = Base.Core_util.ast_map go e in
+        match if !left < left_before then unfolded e else None with
+        | Some e' -> go e'
+        | None -> e ) )
     | e -> Base.Core_util.ast_map go e
   in
   go body

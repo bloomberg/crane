@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets result_bind_tail.cpp result_bind_tail.h)
+ (deps ResultBindTail.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} result_bind_tail.cpp result_bind_tail.h)))
+(rule
+ (targets result_bind_tail.t.exe)
+ (deps result_bind_tail.t.cpp result_bind_tail.cpp result_bind_tail.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} result_bind_tail.t.exe result_bind_tail.t.cpp result_bind_tail.cpp)))
+(rule
+ (alias runtest)
+ (deps result_bind_tail.t.exe)
+ (action (run ./result_bind_tail.t.exe)))
+(rule
+ (alias runtest)
+ (deps ResultBindTail.vo)
+ (action (progn)))
