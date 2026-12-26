@@ -42,8 +42,8 @@ struct LoopifyLists {
     explicit list(Cons _v) : v_(std::move(_v)) {}
 
     template <typename U>
-    list(const list<U> &_other)
-        : v_([&]() -> variant_t {
+    explicit list(crane::source_node<list<U>> _node)
+        : v_([&](const list<U> &_other) -> variant_t {
             if (std::holds_alternative<typename list<U>::Nil>(_other.v())) {
               return Nil{};
             } else {
@@ -58,10 +58,24 @@ struct LoopifyLists {
                                              "instantiation");
                     }
                   }(),
-                  l ? std::make_shared<list<A>>(crane_convert<list<A>>(*l))
-                    : nullptr};
+                  nullptr};
             }
-          }()) {}
+          }(_node.value)) {}
+
+    template <typename U>
+    list(const list<U> &_other) : list(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other,
+          [&](list<A> &_to, const list<U> &_from, auto &_pending) {
+            if (auto *_src = std::get_if<typename list<U>::Cons>(&_from.v())) {
+              if (_src->l) {
+                std::get<Cons>(_to.v_mut())
+                    .l = std::make_shared<list<A>>(crane::node_of(*_src->l));
+                _pending.add(std::get<Cons>(_to.v_mut()).l, _src->l);
+              }
+            }
+          });
+    }
 
     static list<A> nil() { return list<A>(Nil{}); }
 

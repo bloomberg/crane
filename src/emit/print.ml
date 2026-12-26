@@ -2404,7 +2404,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
     | Declared -> head ++ str ";"
     | Inline | Defined _ -> head ++ str " {" ++ fnl () ++ body_s ++ str "}" )
   | Constructor
-      { type_params = fc_tparams; params = fc_params; inits = fc_inits; body = fc_body; explicit = fc_explicit;
+      { type_params = fc_tparams; params = fc_params; delegate; inits = fc_inits; body = fc_body; explicit = fc_explicit;
         noexcept = fc_noexcept; from_instantiation = _ } ->
     let sname = struct_name in
     let template_s =
@@ -2418,9 +2418,10 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
       pp_list (fun (id, ty) -> pp_type ctx ty ++ str " " ++ Id.print id) fc_params
     in
     let init_s =
-      match fc_inits with
-      | [] -> mt ()
-      | _ ->
+      match (delegate, fc_inits) with
+      | Some e, _ -> str " : " ++ sname ++ str "(" ++ pp_cpp_expr ctx env [] e ++ str ")"
+      | None, [] -> mt ()
+      | None, _ ->
         str " : "
         ++ pp_list
              (fun (member, expr) ->

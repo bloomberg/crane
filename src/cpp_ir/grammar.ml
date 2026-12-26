@@ -1281,6 +1281,9 @@ and Constructor : sig
   type 'p t = {
     type_params : 'p Template.parameters;
     params : (Id.t * 'p Type.t) list;
+    delegate : 'p Expr.t option;
+        (** what it hands another constructor of the struct, which then
+            initialises the members in place of [inits] *)
     inits : (Id.t * 'p Expr.t) list;
     body : 'p Stmt.t list;
     explicit : bool;

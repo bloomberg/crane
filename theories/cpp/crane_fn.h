@@ -141,6 +141,51 @@ private:
   std::shared_ptr<T> p_;
 };
 
+// Converting a value of a recursive inductive to another instantiation of it,
+// S to D, in a loop: its nodes may be nested deeper than the stack is.  The
+// constructor of D taking a [source_node<S>] converts one node, leaving empty
+// the slots of its children that are themselves an S; [fill] is given a node
+// built so and the one it was built from, and for each such child builds the
+// child's node in its slot and [add]s it, for its own children to be filled
+// in turn.
+template <class S> struct source_node {
+  const S &value;
+};
+
+template <class S> source_node<S> node_of(const S &value) noexcept { return {value}; }
+
+// The nodes built whose children are not.  The last added is held apart, so
+// that a list never allocates here.
+template <class D, class S> class pending_children {
+  using entry = std::pair<D *, const S *>;
+  entry last_{nullptr, nullptr};
+  std::vector<entry> rest_;
+
+public:
+  template <class Slot, class Source> void add(const Slot &slot, const Source &source) {
+    if (last_.first) rest_.push_back(last_);
+    last_ = {slot.get(), source.get()};
+  }
+  entry take() {
+    entry e = last_;
+    if (rest_.empty()) last_ = {nullptr, nullptr};
+    else {
+      last_ = rest_.back();
+      rest_.pop_back();
+    }
+    return e;
+  }
+};
+
+template <class D, class S, class Fill> void convert_children(D &to, const S &from, Fill &&fill) {
+  pending_children<D, S> pending;
+  std::pair<D *, const S *> node{&to, &from};
+  while (node.first) {
+    fill(*node.first, *node.second, pending);
+    node = pending.take();
+  }
+}
+
 // ITree's rec and call in erased mode (theories/Monad/ITree.v).  rec body a
 // runs body a, and answers each call event the body performs by running the
 // body again: a call is a recursive call of the innermost rec whose calls

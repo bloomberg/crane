@@ -407,8 +407,9 @@ let rec member m ((f, v, s) : 'p Field.member) : 'p Field.member =
     | Constructor c ->
       let body = m.stmts c.body in
       let inits = list (fun (x, e) -> (x, m.expr e)) c.inits in
+      let delegate = Option.map m.expr c.delegate in
       let params = fields m c.params in
-      Constructor {c with type_params = template_parameters m c.type_params; params; inits; body}
+      Constructor {c with type_params = template_parameters m c.type_params; params; delegate; inits; body}
     | Destructor ss -> Destructor (m.stmts ss)
     | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, list (member m) ms)
     | Deferred_struct d ->

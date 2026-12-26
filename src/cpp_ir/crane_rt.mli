@@ -78,6 +78,15 @@ val convert : string
 val convertible : string
 (** [crane_convertible<Dst, Src>] -- whether {!convert} has a route. *)
 
+(** Converting a recursive inductive's value to another instantiation of it
+    in a loop (crane_fn.h): the parameter of the constructor converting one
+    node, that parameter made of a value, and the loop. *)
+val source_node : string
+
+val node_of : string
+
+val convert_children : string
+
 val container_cast : string
 (** [crane_container_cast<Dst>(e)] -- converts a type-erased container
     elementwise. *)

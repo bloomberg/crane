@@ -218,8 +218,8 @@ struct DepElim {
     explicit vec(Vcons _v) : v_(std::move(_v)) {}
 
     template <typename U>
-    vec(const vec<U> &_other)
-        : v_([&]() -> variant_t {
+    explicit vec(crane::source_node<vec<U>> _node)
+        : v_([&](const vec<U> &_other) -> variant_t {
             if (std::holds_alternative<typename vec<U>::Vnil>(_other.v())) {
               return Vnil{};
             } else {
@@ -236,10 +236,23 @@ struct DepElim {
                                              "instantiation");
                     }
                   }(),
-                  a2 ? std::make_shared<vec<A>>(crane_convert<vec<A>>(*a2))
-                     : nullptr};
+                  nullptr};
             }
-          }()) {}
+          }(_node.value)) {}
+
+    template <typename U>
+    vec(const vec<U> &_other) : vec(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other, [&](vec<A> &_to, const vec<U> &_from, auto &_pending) {
+            if (auto *_src = std::get_if<typename vec<U>::Vcons>(&_from.v())) {
+              if (_src->a2) {
+                std::get<Vcons>(_to.v_mut())
+                    .a2 = std::make_shared<vec<A>>(crane::node_of(*_src->a2));
+                _pending.add(std::get<Vcons>(_to.v_mut()).a2, _src->a2);
+              }
+            }
+          });
+    }
 
     static vec<A> vnil() { return vec<A>(Vnil{}); }
 

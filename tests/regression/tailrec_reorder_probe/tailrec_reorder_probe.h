@@ -39,8 +39,8 @@ struct TailrecReorderProbe {
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
 
     template <typename U>
-    mylist(const mylist<U> &_other)
-        : v_([&]() -> variant_t {
+    explicit mylist(crane::source_node<mylist<U>> _node)
+        : v_([&](const mylist<U> &_other) -> variant_t {
             if (std::holds_alternative<typename mylist<U>::Mynil>(_other.v())) {
               return Mynil{};
             } else {
@@ -56,11 +56,26 @@ struct TailrecReorderProbe {
                                              "instantiation");
                     }
                   }(),
-                  a1 ? std::make_shared<mylist<A>>(
-                           crane_convert<mylist<A>>(*a1))
-                     : nullptr};
+                  nullptr};
             }
-          }()) {}
+          }(_node.value)) {}
+
+    template <typename U>
+    mylist(const mylist<U> &_other) : mylist(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other,
+          [&](mylist<A> &_to, const mylist<U> &_from, auto &_pending) {
+            if (auto *_src =
+                    std::get_if<typename mylist<U>::Mycons>(&_from.v())) {
+              if (_src->a1) {
+                std::get<Mycons>(_to.v_mut())
+                    .a1 =
+                    std::make_shared<mylist<A>>(crane::node_of(*_src->a1));
+                _pending.add(std::get<Mycons>(_to.v_mut()).a1, _src->a1);
+              }
+            }
+          });
+    }
 
     static mylist<A> mynil() { return mylist<A>(Mynil{}); }
 

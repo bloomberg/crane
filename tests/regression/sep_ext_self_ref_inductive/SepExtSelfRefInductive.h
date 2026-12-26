@@ -42,8 +42,8 @@ template <S X> struct HashTrie {
     explicit Trie(Node _v) : v_(std::move(_v)) {}
 
     template <typename U>
-    Trie(const Trie<U> &_other)
-        : v_([&]() -> variant_t {
+    explicit Trie(crane::source_node<Trie<U>> _node)
+        : v_([&](const Trie<U> &_other) -> variant_t {
             if (std::holds_alternative<typename Trie<U>::Empty>(_other.v())) {
               return Empty{};
             } else {
@@ -60,14 +60,32 @@ template <S X> struct HashTrie {
                                              "instantiation");
                     }
                   }(),
-                  left ? std::make_shared<Trie<V>>(
-                             crane_convert<Trie<V>>(*left))
-                       : nullptr,
-                  right ? std::make_shared<Trie<V>>(
-                              crane_convert<Trie<V>>(*right))
-                        : nullptr};
+                  nullptr,
+                  nullptr};
             }
-          }()) {}
+          }(_node.value)) {}
+
+    template <typename U>
+    Trie(const Trie<U> &_other) : Trie(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other,
+          [&](Trie<V> &_to, const Trie<U> &_from, auto &_pending) {
+            if (auto *_src = std::get_if<typename Trie<U>::Node>(&_from.v())) {
+              if (_src->left) {
+                std::get<Node>(_to.v_mut())
+                    .left =
+                    std::make_shared<Trie<V>>(crane::node_of(*_src->left));
+                _pending.add(std::get<Node>(_to.v_mut()).left, _src->left);
+              }
+              if (_src->right) {
+                std::get<Node>(_to.v_mut())
+                    .right =
+                    std::make_shared<Trie<V>>(crane::node_of(*_src->right));
+                _pending.add(std::get<Node>(_to.v_mut()).right, _src->right);
+              }
+            }
+          });
+    }
 
     static Trie<V> empty() { return Trie<V>(Empty{}); }
 

@@ -43,8 +43,8 @@ public:
   explicit MyList(Mycons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  MyList(const MyList<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit MyList(crane::source_node<MyList<U>> _node)
+      : v_([&](const MyList<U> &_other) -> variant_t {
           if (std::holds_alternative<typename MyList<U>::Mynil>(_other.v())) {
             return Mynil{};
           } else {
@@ -59,10 +59,25 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                a1 ? std::make_shared<MyList<A>>(crane_convert<MyList<A>>(*a1))
-                   : nullptr};
+                nullptr};
           }
-        }()) {}
+        }(_node.value)) {}
+
+  template <typename U>
+  MyList(const MyList<U> &_other) : MyList(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other,
+        [&](MyList<A> &_to, const MyList<U> &_from, auto &_pending) {
+          if (auto *_src =
+                  std::get_if<typename MyList<U>::Mycons>(&_from.v())) {
+            if (_src->a1) {
+              std::get<Mycons>(_to.v_mut())
+                  .a1 = std::make_shared<MyList<A>>(crane::node_of(*_src->a1));
+              _pending.add(std::get<Mycons>(_to.v_mut()).a1, _src->a1);
+            }
+          }
+        });
+  }
 
   static MyList<A> mynil() { return MyList<A>(Mynil{}); }
 

@@ -43,8 +43,8 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit List(crane::source_node<List<U>> _node)
+      : v_([&](const List<U> &_other) -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
@@ -58,10 +58,23 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
+                nullptr};
           }
-        }()) {}
+        }(_node.value)) {}
+
+  template <typename U>
+  List(const List<U> &_other) : List(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other, [&](List<A> &_to, const List<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename List<U>::Cons>(&_from.v())) {
+            if (_src->l) {
+              std::get<Cons>(_to.v_mut())
+                  .l = std::make_shared<List<A>>(crane::node_of(*_src->l));
+              _pending.add(std::get<Cons>(_to.v_mut()).l, _src->l);
+            }
+          }
+        });
+  }
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -679,16 +692,15 @@ struct Rank2NoMatchingCall {
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
 
     template <typename U>
-    ptree(const ptree<U> &_other)
-        : v_([&]() -> variant_t {
+    explicit ptree(crane::source_node<ptree<U>> _node)
+        : v_([&](const ptree<U> &_other) -> variant_t {
             if (std::holds_alternative<typename ptree<U>::PLeaf>(_other.v())) {
               return PLeaf{};
             } else {
               const auto &[a0, a1, a2] =
                   std::get<typename ptree<U>::PNode>(_other.v());
               return PNode{
-                  a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                     : nullptr,
+                  nullptr,
                   [&]() -> A {
                     if constexpr (crane_convertible<A, const U &>) {
                       return crane_convert<A>(a1);
@@ -698,10 +710,30 @@ struct Rank2NoMatchingCall {
                                              "instantiation");
                     }
                   }(),
-                  a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                     : nullptr};
+                  nullptr};
             }
-          }()) {}
+          }(_node.value)) {}
+
+    template <typename U>
+    ptree(const ptree<U> &_other) : ptree(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other,
+          [&](ptree<A> &_to, const ptree<U> &_from, auto &_pending) {
+            if (auto *_src =
+                    std::get_if<typename ptree<U>::PNode>(&_from.v())) {
+              if (_src->a0) {
+                std::get<PNode>(_to.v_mut())
+                    .a0 = std::make_shared<ptree<A>>(crane::node_of(*_src->a0));
+                _pending.add(std::get<PNode>(_to.v_mut()).a0, _src->a0);
+              }
+              if (_src->a2) {
+                std::get<PNode>(_to.v_mut())
+                    .a2 = std::make_shared<ptree<A>>(crane::node_of(*_src->a2));
+                _pending.add(std::get<PNode>(_to.v_mut()).a2, _src->a2);
+              }
+            }
+          });
+    }
 
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 

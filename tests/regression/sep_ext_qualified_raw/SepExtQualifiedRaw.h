@@ -40,8 +40,8 @@ template <OrderedType X> struct Make {
     explicit Fmap(Node _v) : v_(std::move(_v)) {}
 
     template <typename U>
-    Fmap(const Fmap<U> &_other)
-        : v_([&]() -> variant_t {
+    explicit Fmap(crane::source_node<Fmap<U>> _node)
+        : v_([&](const Fmap<U> &_other) -> variant_t {
             if (std::holds_alternative<typename Fmap<U>::Empty>(_other.v())) {
               return Empty{};
             } else {
@@ -58,10 +58,24 @@ template <OrderedType X> struct Make {
                                              "instantiation");
                     }
                   }(),
-                  a2 ? std::make_shared<Fmap<A>>(crane_convert<Fmap<A>>(*a2))
-                     : nullptr};
+                  nullptr};
             }
-          }()) {}
+          }(_node.value)) {}
+
+    template <typename U>
+    Fmap(const Fmap<U> &_other) : Fmap(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other,
+          [&](Fmap<A> &_to, const Fmap<U> &_from, auto &_pending) {
+            if (auto *_src = std::get_if<typename Fmap<U>::Node>(&_from.v())) {
+              if (_src->a2) {
+                std::get<Node>(_to.v_mut())
+                    .a2 = std::make_shared<Fmap<A>>(crane::node_of(*_src->a2));
+                _pending.add(std::get<Node>(_to.v_mut()).a2, _src->a2);
+              }
+            }
+          });
+    }
 
     static Fmap<A> empty() { return Fmap<A>(Empty{}); }
 

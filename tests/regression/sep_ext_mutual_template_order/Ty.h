@@ -90,8 +90,8 @@ public:
   explicit Forest(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  Forest(const Forest<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit Forest(crane::source_node<Forest<U>> _node)
+      : v_([&](const Forest<U> &_other) -> variant_t {
           if (std::holds_alternative<typename Forest<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
@@ -100,10 +100,24 @@ public:
             return Cons{
                 a0 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*a0))
                    : nullptr,
-                a1 ? std::make_shared<Forest<A>>(crane_convert<Forest<A>>(*a1))
-                   : nullptr};
+                nullptr};
           }
-        }()) {}
+        }(_node.value)) {}
+
+  template <typename U>
+  Forest(const Forest<U> &_other) : Forest(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other,
+        [&](Forest<A> &_to, const Forest<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename Forest<U>::Cons>(&_from.v())) {
+            if (_src->a1) {
+              std::get<Cons>(_to.v_mut())
+                  .a1 = std::make_shared<Forest<A>>(crane::node_of(*_src->a1));
+              _pending.add(std::get<Cons>(_to.v_mut()).a1, _src->a1);
+            }
+          }
+        });
+  }
 
   static Forest<A> nil();
   static Forest<A> cons(Tree<A> a0, crane::shared_child_slot<Forest<A>> a1);

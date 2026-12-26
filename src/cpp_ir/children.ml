@@ -271,6 +271,7 @@ let rec member v ((f, _, _) : 'p Field.member) =
   | Constructor c ->
     template_parameters v c.type_params;
     fields v c.params;
+    Option.iter v.expr c.delegate;
     each (fun (_, e) -> v.expr e) c.inits;
     each v.stmt c.body
   | Destructor ss -> each v.stmt ss

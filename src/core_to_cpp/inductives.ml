@@ -1237,12 +1237,12 @@ let accessor ?(is_const = true) ?(is_inline = false) ?(section = F.Section.Acces
     Public,
     section )
 
-(** [constructor ?tparams ?explicit params inits] is a constructor of the
-    struct with an empty body, [explicit] unless said otherwise, in the
-    creators' section. *)
-let constructor ?(tparams = []) ?(explicit = true) ?(from_instantiation = false) params inits :
+(** [constructor ?tparams ?explicit ?delegate ?body params inits] is a
+    constructor of the struct, its body empty and itself [explicit] unless
+    said otherwise, in the creators' section. *)
+let constructor ?(tparams = []) ?(explicit = true) ?(from_instantiation = false) ?delegate ?(body = []) params inits :
     Cpp_ir.Lowered.phase F.member =
-  (Constructor {type_params = tparams; params; inits; body = []; explicit; noexcept = false; from_instantiation}, Public, Creators)
+  (Constructor {type_params = tparams; params; delegate; inits; body; explicit; noexcept = false; from_instantiation}, Public, Creators)
 
 (** [t] with each inductive it names wrapped in its namespace, those [skip] answers for and inline
     mappings excepted. *)
@@ -3150,6 +3150,23 @@ let gen_ind_header_v2 cx
               let n_ctors = Array.length cnames in
               let other_id = Id.of_string "_other" in
               let vmn_id = Id.of_string variant_member_name in
+              (* Whether a field of the types [src] and [dst] holds the
+                 inductive itself, at the instantiations converted between. *)
+              let own_child src dst =
+                let at names (t : Cpp_ir.Lowered.Type.t) =
+                  let names_variable (t : Cpp_ir.Lowered.Type.t) x =
+                    match t with
+                    | Variable (Named y | Index (_, Some y)) | Promoted_member y -> Id.equal x y
+                    | _ -> false
+                  in
+                  match t with
+                  | Shared_pointer (Entity_application (g, ts, _) | In_namespace (_, Entity_application (g, ts, _))) ->
+                    GlobRef.CanOrd.equal g name && List.compare_lengths ts names = 0
+                    && List.for_all2 names_variable ts names
+                  | _ -> false
+                in
+                (not is_coinductive) && at u_var_names src && at vars dst
+              in
               let gen_branch i tys_list =
                 let c = cnames.(i) in
                 let cname_id = ctor_struct_id_of_ref ~fallback_idx:i c in
@@ -3210,6 +3227,8 @@ let gen_ind_header_v2 cx
                 let converted =
                   List.map
                     (fun (field_id, src_fty, dst_fty) ->
+                      if own_child src_fty dst_fty then E.Literal Null_pointer
+                      else
                       (* A [crane::field] converts as what it holds: read it
                          unboxed, and the struct's constructor boxes the
                          result again where that pays. *)
@@ -3249,7 +3268,7 @@ let gen_ind_header_v2 cx
                  instantiation; see [init] below. *)
               let make_branch_body cname_id field_info converted =
                 match field_info with
-                | [] -> [S.Return (Some (E.Local_aggregate {struct_ = cname_id; type_args = []; values = []}))]
+                | _ when List.for_all (fun (_, src, dst) -> own_child src dst) field_info -> [S.Return (Some (E.Local_aggregate {struct_ = cname_id; type_args = []; values = converted}))]
                 | _ ->
                   (* The alternative is named exactly as the
                      [std::holds_alternative] guard names it. *)
@@ -3339,7 +3358,82 @@ let gen_ind_header_v2 cx
                  fail with "no viable conversion".  Element recovery is a guarded
                  per-element [any_cast], so allowing the implicit conversion is
                  safe for well-typed extracted code. *)
-              [constructor ~tparams ~explicit:false ~from_instantiation:true ctor_params [(vmn_id, init)]]
+              let converting ?delegate ?body inits =
+                constructor ~tparams ~explicit:false ~from_instantiation:true ?delegate ?body ctor_params inits
+              in
+              (* The children that are values of the inductive itself are
+                 converted in a loop, whatever the shape they make, so a deep
+                 value cannot overflow the stack: one constructor converts a
+                 node and leaves them empty, and the converting constructor
+                 fills them in, node by node ([crane::convert_children]). *)
+              let children =
+                List.filter_map
+                  (fun (cname_id, field_info, _) ->
+                    match List.filter (fun (_, src, dst) -> own_child src dst) field_info with
+                    | [] -> None
+                    | own -> Some (cname_id, List.map (fun (f, _, _) -> f) own) )
+                  branches
+              in
+              if children = [] then [converting [(vmn_id, init)]]
+              else
+                let to_id = Id.of_string "_to" and from_id = Id.of_string "_from" in
+                let pending_id = Id.of_string "_pending" and src_id = Id.of_string "_src" in
+                let self_ty : Cpp_ir.Lowered.Type.t =
+                  T.Entity_application (name, List.map B.named_variable vars, [])
+                in
+                let node e = E.Named_call (Cpp_ir.Crane_rt.node_of, [], [e]) in
+                let fill cname_id field =
+                  let source = E.Access (Arrow, E.Local src_id, field) in
+                  let slot =
+                    E.Access
+                      ( Dot,
+                        E.Variant_get
+                          (T.Named (cname_id, []), Some (E.Access_call (Dot, E.Local to_id, Id.of_string "v_mut", []))),
+                        field )
+                  in
+                  S.If
+                    { condition = source;
+                      then_ =
+                        [ S.Assign (slot, B.call (E.Allocate (Heap, self_ty)) [node (E.Dereference source)]);
+                          S.Expression (E.Access_call (Dot, E.Local pending_id, Id.of_string "add", [slot; source])) ];
+                      else_ = [] }
+                in
+                let fill_children =
+                  List.map
+                    (fun (cname_id, fields) ->
+                      S.If_declaration
+                        { name = src_id;
+                          type_ = T.Pointer T.Auto;
+                          init =
+                            E.Variant_get_if
+                              ( T.Member (source_ty, cname_id),
+                                E.Unary (Address_of, E.Access_call (Dot, E.Local from_id, Id.of_string "v", [])) );
+                          then_ = List.map (fill cname_id) fields;
+                          else_ = [] } )
+                    children
+                in
+                let filler =
+                  lambda
+                    [ (T.Reference (Lvalue, self_ty), Some to_id);
+                      (T.Reference (Lvalue, T.Const source_ty), Some from_id);
+                      (T.Reference (Lvalue, T.Auto), Some pending_id) ]
+                    None fill_children ~capture:Runs_in_place
+                in
+                let node_param = Id.of_string "_node" in
+                [ constructor ~tparams ~from_instantiation:true
+                    [(node_param, T.External (Cpp_ir.Crane_rt.source_node, [source_ty]))]
+                    [ ( vmn_id,
+                        B.call
+                          (lambda
+                             [(T.Reference (Lvalue, T.Const source_ty), Some other_id)]
+                             (Some variant_alias_ty) body ~capture:Runs_in_place)
+                          [E.Access (Dot, E.Local node_param, Id.of_string "value")] ) ];
+                  converting ~delegate:(node (E.Local other_id))
+                    ~body:
+                      [ S.Expression
+                          (E.Named_call
+                             (Cpp_ir.Crane_rt.convert_children, [], [E.Dereference E.This; E.Local other_id; filler])) ]
+                    [] ]
           in
           converting_ctor
       in

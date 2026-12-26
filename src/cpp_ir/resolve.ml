@@ -352,6 +352,7 @@ let rec field : l Field.t -> r Field.t = function
     Constructor
       { type_params = parameters c.type_params;
         params = typed c.params;
+        delegate = Option.map expr c.delegate;
         inits = list (fun (x, e) -> (x, expr e)) c.inits;
         body = stmts c.body;
         explicit = c.explicit;

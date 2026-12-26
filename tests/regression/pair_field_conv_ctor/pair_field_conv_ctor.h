@@ -124,8 +124,8 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit List(crane::source_node<List<U>> _node)
+      : v_([&](const List<U> &_other) -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
@@ -139,10 +139,23 @@ public:
                                            "field at this instantiation");
                   }
                 }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
+                nullptr};
           }
-        }()) {}
+        }(_node.value)) {}
+
+  template <typename U>
+  List(const List<U> &_other) : List(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other, [&](List<A> &_to, const List<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename List<U>::Cons>(&_from.v())) {
+            if (_src->l) {
+              std::get<Cons>(_to.v_mut())
+                  .l = std::make_shared<List<A>>(crane::node_of(*_src->l));
+              _pending.add(std::get<Cons>(_to.v_mut()).l, _src->l);
+            }
+          }
+        });
+  }
 
   static List<A> nil() { return List<A>(Nil{}); }
 

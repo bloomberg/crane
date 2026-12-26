@@ -151,8 +151,8 @@ public:
   explicit Exp0(ENEG _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  Exp0(const Exp0<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit Exp0(crane::source_node<Exp0<U>> _node)
+      : v_([&](const Exp0<U> &_other) -> variant_t {
           if (std::holds_alternative<typename Exp0<U>::EV>(_other.v())) {
             const auto &[a0] = std::get<typename Exp0<U>::EV>(_other.v());
             return EV{[&]() -> T {
@@ -165,17 +165,28 @@ public:
             }()};
           } else if (
                   std::holds_alternative<typename Exp0<U>::ESELF>(_other.v())) {
-            const auto &[a0] = std::get<typename Exp0<U>::ESELF>(_other.v());
-            return ESELF{
-                a0 ? std::make_shared<Exp0<T>>(crane_convert<Exp0<T>>(*a0))
-                   : nullptr};
+            return ESELF{nullptr};
           } else {
             const auto &[a0] = std::get<typename Exp0<U>::ENEG>(_other.v());
             return ENEG{a0 ? std::make_shared<std::pair<T, Exp0<T>>>(
                                  crane_convert<std::pair<T, Exp0<T>>>(*a0))
                            : nullptr};
           }
-        }()) {}
+        }(_node.value)) {}
+
+  template <typename U>
+  Exp0(const Exp0<U> &_other) : Exp0(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other, [&](Exp0<T> &_to, const Exp0<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename Exp0<U>::ESELF>(&_from.v())) {
+            if (_src->a0) {
+              std::get<ESELF>(_to.v_mut())
+                  .a0 = std::make_shared<Exp0<T>>(crane::node_of(*_src->a0));
+              _pending.add(std::get<ESELF>(_to.v_mut()).a0, _src->a0);
+            }
+          }
+        });
+  }
 
   static Exp0<T> ev(T a0) { return Exp0<T>(EV{std::move(a0)}); }
 

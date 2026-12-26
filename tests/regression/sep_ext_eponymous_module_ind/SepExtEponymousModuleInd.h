@@ -37,21 +37,35 @@ public:
   explicit Trie(Branch _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  Trie(const Trie<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit Trie(crane::source_node<Trie<U>> _node)
+      : v_([&](const Trie<U> &_other) -> variant_t {
           if (std::holds_alternative<typename Trie<U>::Leaf>(_other.v())) {
             return Leaf{};
           } else {
             const auto &[t, t0, t1] =
                 std::get<typename Trie<U>::Branch>(_other.v());
-            return Branch{
-                std::optional<A>(t),
-                t0 ? std::make_shared<Trie<A>>(crane_convert<Trie<A>>(*t0))
-                   : nullptr,
-                t1 ? std::make_shared<Trie<A>>(crane_convert<Trie<A>>(*t1))
-                   : nullptr};
+            return Branch{std::optional<A>(t), nullptr, nullptr};
           }
-        }()) {}
+        }(_node.value)) {}
+
+  template <typename U>
+  Trie(const Trie<U> &_other) : Trie(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other, [&](Trie<A> &_to, const Trie<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename Trie<U>::Branch>(&_from.v())) {
+            if (_src->t0) {
+              std::get<Branch>(_to.v_mut())
+                  .t0 = std::make_shared<Trie<A>>(crane::node_of(*_src->t0));
+              _pending.add(std::get<Branch>(_to.v_mut()).t0, _src->t0);
+            }
+            if (_src->t1) {
+              std::get<Branch>(_to.v_mut())
+                  .t1 = std::make_shared<Trie<A>>(crane::node_of(*_src->t1));
+              _pending.add(std::get<Branch>(_to.v_mut()).t1, _src->t1);
+            }
+          }
+        });
+  }
 
   static Trie<A> leaf() { return Trie<A>(Leaf{}); }
 
