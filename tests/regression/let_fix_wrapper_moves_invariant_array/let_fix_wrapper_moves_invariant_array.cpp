@@ -54,11 +54,12 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
         uint64_t w10 = _self_h1(_self_h1, km5, (3 + acc3 * 2 % 97) % 1000, q4);
         return (w10 + crane::saturating_sub(acc3, km5)) % 1000;
       };
-  auto h1 = [&](uint64_t k2, uint64_t acc3) -> uint64_t {
-    return h1_impl(h1_impl, k2, acc3, a0);
+  auto h1 = [&](uint64_t k2, uint64_t acc3,
+                const std::shared_ptr<std::vector<uint64_t>> &q4) -> uint64_t {
+    return h1_impl(h1_impl, k2, acc3, q4);
   };
-  uint64_t y11 = h1(UINT64_C(5), UINT64_C(0));
-  uint64_t y12 = h1(UINT64_C(2), y11);
+  uint64_t y11 = h1(UINT64_C(5), UINT64_C(0), a0);
+  uint64_t y12 = h1(UINT64_C(2), y11, a0);
   uint64_t z13;
   if (crane::saturating_sub(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
     ST::array_of_list<uint64_t>(List<uint64_t>::nil());

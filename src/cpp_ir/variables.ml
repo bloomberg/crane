@@ -281,6 +281,22 @@ let assigned : type p. p Stmt.t list -> Id.Set.t =
   List.iter stmt stmts;
   !acc
 
+(** The variables [stmts] move out of, anywhere: by [std::move], and into the
+    captures of a lambda that takes them by move. *)
+let moved : type p. p Stmt.t list -> Id.Set.t =
+ fun stmts ->
+  let acc = ref Id.Set.empty in
+  let rec visitor = {Children.expr = (fun e -> expr e); stmt = (fun s -> Children.stmt visitor s); type_ = (fun _ -> ())}
+  and expr (e : p Expr.t) =
+    ( match e with
+    | Move (Local x) -> acc := Id.Set.add x !acc
+    | Lambda l -> acc := binding l.moved !acc
+    | _ -> () );
+    Children.expr visitor e
+  in
+  List.iter (Children.stmt visitor) stmts;
+  !acc
+
 (** [f x] for each variable [stmts] declare at any depth, a lambda's
     parameters included, as often as they declare it, in order. *)
 let iter_declarations : type p. (Id.t -> unit) -> p Stmt.t list -> unit =

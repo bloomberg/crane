@@ -121,16 +121,7 @@ type expansion = {
 let named_variable (a : expr) = match a with Local y | Move (Local y) -> Some y | _ -> None
 
 (** Whether [stmts] move out of [x], anywhere. *)
-let moves_out x (stmts : stmt list) =
-  let found = ref false in
-  let rec v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor =
-    {expr = (fun e -> fe e); stmt = (fun s -> Cpp_ir.Children.stmt v s); type_ = ignore}
-  and fe (e : expr) =
-    (match e with Move (Local y) when Id.equal x y -> found := true | _ -> ());
-    Cpp_ir.Children.expr v e
-  in
-  List.iter (Cpp_ir.Children.stmt v) stmts;
-  !found
+let moves_out x (stmts : stmt list) = Id.Set.mem x (V.moved stmts)
 
 (** The parameters of [l] that may stand for the variable their argument in
     [args] names, rather than be bound to it: a parameter [p] whose argument
@@ -516,18 +507,6 @@ let direct_calls f (stmts : stmt list) =
   List.iter fs stmts;
   if !ok then Some (List.rev !calls) else None
 
-(* The variables [stmts] move from, anywhere. *)
-let moved_from (stmts : stmt list) =
-  let acc = ref IdSet.empty in
-  let rec v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor =
-    {expr = (fun e -> fe e); stmt = (fun s -> Cpp_ir.Children.stmt v s); type_ = ignore}
-  and fe (e : expr) =
-    (match e with Move (Local x) -> acc := IdSet.add x !acc | _ -> ());
-    Cpp_ir.Children.expr v e
-  in
-  List.iter (Cpp_ir.Children.stmt v) stmts;
-  !acc
-
 (* [rest] with each direct call of [f] keeping the arguments [keep] says. *)
 let drop_arguments f keep (rest : stmt list) =
   let filter xs = List.filteri (fun i _ -> List.nth keep i) xs in
@@ -555,7 +534,7 @@ let in_place_lambdas (stmts : stmt list) =
         let assigned_body = V.assigned l.body and declared_body = V.declared l.body in
         (* A parameter the body moves from is one it owns: [y], which the
            scope only lends it, would be moved out from under the scope. *)
-        let moved_body = moved_from l.body in
+        let moved_body = V.moved l.body in
         let invariant i (p, ty) =
           match (mapped_head ty, List.map (fun args -> named_variable (List.nth args i)) calls) with
           | Some _, Some y :: ys
@@ -580,7 +559,7 @@ let in_place_lambdas (stmts : stmt list) =
         let body = rename_ids (fun x -> match List.assoc_opt x sub with Some y -> y | None -> x) l.body in
         let remaining = List.filteri (fun i _ -> List.nth keep i) params in
         let captured = V.without (List.map fst remaining) (V.free_in_body body) in
-        let invalidated = IdSet.union assigned_rest (moved_from rest) in
+        let invalidated = IdSet.union assigned_rest (V.moved rest) in
         (* The variable's declared type loses the dropped parameters with
            the lambda: one C++ deduces, or the lambda's own closure type.  A
            declared callable type, [crane::fn<R(A)>], would no longer fit. *)
@@ -677,7 +656,7 @@ let opens_in_place (l : lambda) =
   | Runs_in_place | Written (By_reference | Nothing) -> true
   | Stored | Written (By_copy _) ->
     let captured = V.without (List.filter_map snd l.params) (V.free_in_body l.body) in
-    not (List.exists (fun x -> IdSet.mem x (moved_from l.body)) captured)
+    not (List.exists (fun x -> IdSet.mem x (V.moved l.body)) captured)
 
 let rec run_statements fresh (stmts : stmt list) =
   (* [l] applied to [args] and run in place, its locals fresh and scoped to

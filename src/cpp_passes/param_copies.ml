@@ -26,16 +26,7 @@ let rename v x (stmts : stmt list) =
   List.map fs stmts
 
 (** Whether [stmts] move out of [x], anywhere. *)
-let moves_out x (stmts : stmt list) =
-  let found = ref false in
-  let rec v : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor =
-    {expr = (fun e -> fe e); stmt = (fun s -> Cpp_ir.Children.stmt v s); type_ = ignore}
-  and fe (e : expr) =
-    (match e with Move (Local y) when Id.equal x y -> found := true | _ -> ());
-    Cpp_ir.Children.expr v e
-  in
-  List.iter (Cpp_ir.Children.stmt v) stmts;
-  !found
+let moves_out x (stmts : stmt list) = Id.Set.mem x (V.moved stmts)
 
 (** [body], the body of a function or lambda whose by-value parameters are
     [params] -- each with its declared type, and whether the function owns

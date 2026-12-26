@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets section_mutual_fix.cpp section_mutual_fix.h)
+ (deps SectionMutualFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} section_mutual_fix.cpp section_mutual_fix.h)))
+(rule
+ (targets section_mutual_fix.t.exe)
+ (deps section_mutual_fix.t.cpp section_mutual_fix.cpp section_mutual_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} section_mutual_fix.t.exe section_mutual_fix.t.cpp section_mutual_fix.cpp)))
+(rule
+ (alias runtest)
+ (deps section_mutual_fix.t.exe)
+ (action (run ./section_mutual_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps SectionMutualFix.vo)
+ (action (progn)))

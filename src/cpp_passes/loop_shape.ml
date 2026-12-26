@@ -132,14 +132,7 @@ let reads x (ss : stmt list) =
   List.length (List.filter (Id.equal x) (List.concat_map V.free_in_stmt ss))
 
 (* Whether [ss] move out of [x], anywhere. *)
-let moves x (ss : stmt list) =
-  let exception Found in
-  let rec visitor : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor = {expr; stmt = (fun s -> Cpp_ir.Children.stmt visitor s); type_ = ignore}
-  and expr (e : expr) =
-    (match e with Move (Local y) when Id.equal x y -> raise_notrace Found | _ -> ());
-    Cpp_ir.Children.expr visitor e
-  in
-  match List.iter (Cpp_ir.Children.stmt visitor) ss with () -> false | exception Found -> true
+let moves x (ss : stmt list) = Id.Set.mem x (V.moved ss)
 
 (* Whether [ss] may leave before their end: a [return], a [throw], a
    [break] or a [continue] anywhere in them. *)

@@ -1706,13 +1706,8 @@ let capture_scrutinees (d : settled) : settled =
     | _ -> None
   in
   let moves_any xs (body : stmt list) =
-    let found = ref false in
-    let rec expr (e : expr) =
-      (match e with Move (Local x) when Cpp_ir.Variables.mem x xs -> found := true | _ -> ());
-      Cpp_ir.Subterms.expr ~expr ~stmts:(List.iter stmt) e
-    and stmt s = Cpp_ir.Subterms.stmt ~expr ~stmts:(List.iter stmt) s in
-    List.iter stmt body;
-    !found
+    let moved = Cpp_ir.Variables.moved body in
+    List.exists (fun x -> Id.Set.mem x moved) xs
   in
   let branch (scrut : phase Match.scrutinee) (b : phase Match.branch) : phase Match.branch =
     let names = List.map (fun (f : phase Match.field_binding) -> f.name) b.field_bindings in
