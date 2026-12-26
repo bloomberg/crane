@@ -88,7 +88,6 @@ Section Imperative.
   Notation "a ⟦ i ⟧ := v " := (ST.write_array (R := R) (V := V) a i v) (at level 10).
   Set Warnings "-postfix-notation-not-level-1".
   Notation "a ⟦ i ⟧ " := (ST.read_array (R := R) (V := V) a i) (at level 10).
-  (* Notation "⟨ p k el ⟩" := (mkNode p k el) (at level 0). *)
 
 
   #[refine] Fixpoint init_ST 
@@ -181,6 +180,7 @@ Section Imperative.
       if (parent u) =? x then Ret x
       else
         r <- call (parent u);;
+        (* ST.write_array a x (mkNode r (rank T u) (data T u));; TODO: prove with this line included; *)
         Ret r.
 
     Definition find_ST_rec (x : nat) : itree E0 nat :=

@@ -1,21 +1,8 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** [union_find_ST] computes [union_find_fun], and [find]'s fuel never runs
-    out.
+(** TODO: [union_find_ST] computes [union_find_fun] *)
 
-    The ST version is related to the functional model of the ST monad by
-    [rep]: the array cell of each element holds the node [get] gives in the
-    map. Each ST operation preserves [rep] and returns what its pure
-    counterpart returns ([find_sim], [union_sim], [same_sim]), stated in the
-    [spec] logic of [STSpec]. Since both versions use the same fuel,
-    this needs only that parents stay in range ([Closed]).
-
-    Fuel is the element count [n]. Parent links form a forest: from every
-    element some root is reached ([Inv]), which every operation preserves.
-    The nodes on a path to a root are distinct and below [n], so there are
-    at most [n] of them ([reach_bound]), and [find_fun n] returns the root
-    ([find_fun_root]). *)
 
 From Stdlib Require Import
   Arith.PeanoNat
@@ -282,7 +269,8 @@ Section Closed.
   Definition in_arr (x : nat) := x < n. 
 
 
-  (* TODO: a refinement from an array of nodes to a FunForest (set of FunSets) *)
+  (* TODO: a refinement from an set of nodes that reach a single parent.
+           to a FunForest (set of FunSets) *)
   (* node at index i
       parent : p
       rank   : r
@@ -292,10 +280,6 @@ Section Closed.
       set element x;
       stored in set of type [FunSet], and the set contains p. 
     *)
-
-
-
-  
 
   (** Proof that find_sim_rec terminates when given a node that has a root parent.
    *)
