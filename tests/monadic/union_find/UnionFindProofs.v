@@ -96,30 +96,6 @@ Section InterpRecArr.
 
 End InterpRecArr.
 
-  (* TODO before merge move to larger utils portion. *)
-  Ltac bind_split split_tactic pre_tactic :=
-    split_tactic ;[ pre_tactic | intros ]
-    ;cbv beta match.
-
-  Ltac head_bind_skip :=
-    bind_split ltac:(eapply (eutt_eq_bind' _ ltac:(refine_arg))) ltac:(reflexivity).
-
-  Lemma eutt_eq_interp_if {U} {E0 E1 : Type -> Type}
-    (test : bool)
-    (t1 t2 : itree E0 U)
-    (h : forall T : Type@{interp.u0}, E0 T -> itree E1 T)
-    :
-    interp h (if test
-    then t1
-    else t2)
-    ≈
-    (if test then interp h t1 else interp h t2).
-  Proof. destruct test; reflexivity. Qed.
-
-  Lemma interp_ret_eutt {E F R} {f : E ~> itree F} (x: R):
-    interp f (Ret x) ≈ Ret x.
-  Proof. rewrite unfold_interp. reflexivity. Qed.
-
   Lemma unfold_find_ST_rec x
     (arr : @ST.array ST.model_refs (node T)) :
       find_ST_rec (R := ST.model_refs) arr x
@@ -138,16 +114,13 @@ End InterpRecArr.
         head_bind_skip.
         eapply eutt_eq_interp_if.
         head_bind_skip.
-        eapply eutt_eq_if.
-        apply interp_ret_eutt.
+        eapply eutt_eq_if. 
+        eapply MonadFacts.interp_ret_eutt.
         rewrite InterpFacts.interp_bind.
         rewrite interp_recursive_call.
         head_bind_skip.
-        apply interp_ret_eutt.
+        apply MonadFacts.interp_ret_eutt.
       Qed.
-
-
-
 
 Section Closed.
 
@@ -186,13 +159,11 @@ Section Closed.
       rewrite par_add. destruct (x =? y); auto.  
     Qed.
 
-  (* TODO: find_ST_closed *)
-  (* TODO: union_ST_closed *)
-  (* TODO: same_fun_closed *)
+  (* TODO: find_ST_closed : find_ST preserves [Closed] invariant. *)
+  (* TODO: union_ST_closed: union_ST preserves [Closed] invariant. *)
+  (* TODO: same_ST_closed: same preserves [Closed] invariant. *)
 
-  (** [reach s x k r]: following parents from [x] reaches the root [r] in [k]
-      steps. *)
-
+  (** the cell [x] has a node with label [d]. *)
   Definition has_label (m : store) (x : nat) (d : T) : Prop :=
     match read_at (base + x) m with
     | Some (mkNode _ _ (Some d_match)) => d = d_match 
@@ -200,38 +171,57 @@ Section Closed.
     end.
 
 
-  (* node is in the root position, and has no parents. *)
+  (** node is in the root position, meaning it has no parents. *)
   Definition is_root (m : store) (x : nat) : Prop := par m x = x.
 
-  (* Node is not in the root position, and has parents. *)
+  (** Node is not in the root position, meaning it has parents. *)
   Definition not_root (m : store) (x : nat) : Prop := par m x <> x.
     
-  Inductive reach (m : store) (d : T) : nat -> nat -> nat -> Prop :=
-  | reach_root x : has_label m x d -> is_root m x -> reach m d x 0 x
-  | reach_step x k r : not_root m x -> reach m d (par m x) k r -> reach m d x (S k) r.
+  (** 
+     [reach m nod d x k r]: starting from the node [nod], stored at cell [x], following
+     parents from that node reaches a root [r] (with label [d]) in [k] steps.
+    *)
+  Inductive reach (m : store) (nod : node T) (d : T)  : nat -> nat -> nat -> Prop :=
+  | reach_root x :
+    cell m x = Some nod ->
+    is_root m x ->
+    has_label m x d ->
+    is_root m x ->
+  (* ------------------------- *)
+    reach m nod d x 0 x
 
-  Lemma reach_has_label (m : store) (d : T) (x : nat) (k r : nat)  :
-    reach m d x k r -> has_label m r d. 
-  Proof. induction 1; assumption. Qed.
+  | reach_step x k r nod_S :
+    cell m x = Some nod ->
+    not_root m x ->
+    reach m nod_S d (par m x) k r ->
+  (* ------------------------- *)
+    reach m nod d x (S k) r.
 
-  Definition Inv (m : store) : Prop := Closed m /\ forall x, x < n -> exists k d r, reach m d x k r.
+  (** The primary well-formedness relation for the union find structure stored in ST cells.
+      This ties a slice of cells from [base] to [base + n] to the reach invariant,
+      ensuring that each cell contains a node that reaches a parent.
+   *)
+  Definition Inv (m : store) : Prop := Closed m /\ forall x, x < n -> exists k d r nod, reach m nod d x k r.
 
-    
+  (** Helper lemma for obtaining facts about the root node from an instance of reach *)
+  Lemma reach_is_root m nod d x k r : reach m nod d x k r -> is_root m r /\ has_label m r d /\ exists nod, cell m r = nod.
+  Proof. induction 1; [split; eauto | destruct IHreach; eauto]. Qed.
 
-  Lemma reach_is_root m d x k r : reach m d x k r -> is_root m r /\ has_label m r d.
-  Proof. induction 1; [split; auto | destruct IHreach; auto]. Qed.
 
-  Lemma reach_det m d x k r : reach m d x k r -> forall k' r', reach m d x k' r' -> k = k'. 
-  Proof. induction 1 as [x ? Hx | x k r ? Hx ? IH]; inversion 1; subst; auto; try contradiction.
+  
+  (** The chain of parents formed by reach is unique for each element. *)
+  Lemma reach_det m nod d x k r : reach m nod d x k r -> forall k' r' nod', reach m nod' d x k' r' -> k = k'. 
+  Proof. induction 1 as [x ? ? Hx | x ? k r ? Hx ? IH]; inversion 1; subst; auto; try contradiction.
          f_equal. eauto. Qed.
       
     
-  Lemma reach_iter m d x k r : reach m d x k r ->
-    forall i, i <= k -> reach m d (Nat.iter i (par m) x) (k - i) r.
+  Lemma reach_iter m nodx d x k r : reach m nodx d x k r ->
+    forall i, i <= k -> exists nod_S, reach m nod_S d (Nat.iter i (par m) x) (k - i) r.
   Proof.
-    intros Hr i. induction i as [|i IH]; intros Hi; [ now rewrite Nat.sub_0_r |].
+    intros Hr i. induction i as [|i IH]; intros Hi; [ exists nodx; now rewrite Nat.sub_0_r |].
     specialize (IH ltac:(lia)).
     replace (k - i) with (S (k - S i)) in IH by lia.
+    destruct IH as [nod_S IH].
     inversion IH. subst.
     eauto.
   Qed.
@@ -241,7 +231,7 @@ Section Closed.
 
 
   (** The [k] nodes before the root on a path are distinct and below [n]. *)
-  Lemma reach_bound m d x k r : Closed m -> x < n -> reach m d x k r -> k <= n.
+  Lemma reach_bound m d x k r nod : Closed m -> x < n -> reach m nod d x k r -> k <= n.
   Proof.
     intros Hs Hx Hr.
     enough (Hlen : length (List.map (fun i => Nat.iter i (par m) x) (seq 0 k)) <= length (seq 0 n))
@@ -249,228 +239,110 @@ Section Closed.
     apply NoDup_incl_length.
     - apply NoDup_map_NoDup_ForallPairs; [| apply seq_NoDup ].
       intros i j Hi Hj Heq. apply in_seq in Hi, Hj.
-      pose proof (reach_iter m d x k r Hr i ltac:(lia)) as Hri.
-      pose proof (reach_iter m d x k r Hr j ltac:(lia)) as Hrj.
-      rewrite Heq in Hri. pose proof (reach_det _ _ _ _ _ Hri _ _ Hrj). lia.
+      pose proof (reach_iter m nod d x k r Hr i ltac:(lia)) as [nod_Si Hri].
+      pose proof (reach_iter m nod d x k r Hr j ltac:(lia)) as [nod_Sj Hrj].
+      rewrite Heq in Hri. pose proof (reach_det _ _ _ _ _ _ Hri _ _ _ Hrj). lia.
     - intros y Hy. apply in_map_iff in Hy as (i & <- & _).
       apply in_seq. split; [ lia | apply iter_closed; assumption ].
   Qed.
 
-  Ltac htlab_ne s' := unfold s', has_label; rewrite read_at_write_at_ne; [assumption | induction base; lia].
+  Ltac htlab_ne s' := unfold s', has_label, is_root, not_root, par, get; rewrite read_at_write_at_ne; [eauto | induction base; lia].
+  Ltac htlab_eq s' := unfold s', has_label, is_root, not_root, par, get; rewrite read_at_write_at_eq; eauto.
 
   (** Pointing any element at a root keeps every element reaching a root. *)
   Lemma Inv_add s x r k dr dx : Inv s -> x < n -> r < n -> is_root s r -> has_label s r dr ->
+                                cell s r = Some (mkNode r 0 (Some dr)) ->
     Inv (store_add x (mkNode r k (Some dx)) s).
   Proof.
-    intros [Hs Hreach] Hx Hrn Hroot Hlabelr. split; [ apply Closed_add; assumption |].
+    intros [Hs Hreach] Hx Hrn Hroot Hlabelr Hcell. split; [ apply Closed_add; assumption |].
+    set (nod' := (mkNode r k (Some dx))).
     set (s' := store_add x (mkNode r k (Some dx)) s).
     assert (Hr' : par s' r = r) by (unfold s'; rewrite par_add; destruct (Nat.eqb_spec x r); auto).
-    assert (Hx' : exists k d r, reach s' d x k r).
+    assert (Hx' : exists k d r nod, reach s' nod d x k r).
     assert (has_label s' x dx) as Hlabel by (unfold s'; unfold has_label; rewrite read_at_write_at_eq; auto).
     { destruct (Nat.eq_dec r x) as [Heq | Hne].
-      - exists 0, dx, x. eapply (reach_root). 
-        unfold s'.
-        unfold has_label.
-        rewrite read_at_write_at_eq.
-        reflexivity.
-        unfold s'.
-        unfold is_root.
-        unfold par.
-        unfold get.
-        rewrite read_at_write_at_eq.
-        assumption.
-      - exists 1, dr, r. assert (par s' x = r) by (unfold s'; rewrite par_add, Nat.eqb_refl; reflexivity).
-        eapply (reach_step s' dr); try assumption; try congruence.
-        rewrite H.
-        eapply reach_root; try assumption.
-        htlab_ne s'.
+      - exists 0, dx, x, nod'. eapply (reach_root); htlab_eq s'.
+      - exists 1, dr, r, nod'. assert (par s' x = r) by (unfold s'; rewrite par_add, Nat.eqb_refl; reflexivity).
+        eapply (reach_step s' nod' dr _ _ _ (mkNode r 0 (Some dr)));
+          [ htlab_eq s' | congruence | rewrite H; eapply reach_root; htlab_ne s' ].
     }
-    intros y Hy. destruct (Hreach y Hy) as (k' & dr' & r' & Hry).
-    induction Hry as [y Hlabel | y k' r' Hlabel ? IH];
+    intros y Hy. destruct (Hreach y Hy) as (k' & dr' & r' & nod'' & Hry).
+    induction Hry as [nod_y dr' y ? ? Hlabel | nod_y dr' y k' r' nod'' ? ? IH];
       (destruct (Nat.eq_dec x y) as [<- | Hne]; [ exact Hx' |]);
       assert (Hpar : par s' y = par s y) by (unfold s'; rewrite par_add, (proj2 (Nat.eqb_neq _ _) Hne); reflexivity).
-    - exists 0, dr', y. eapply reach_root; [htlab_ne s' | unfold is_root; rewrite Hpar; assumption].
-    - destruct IH as (k'' & dr'' & r'' & IH').
+    - exists 0, dr', y, nod_y. eapply reach_root; htlab_ne s'.
+    - destruct IHIH as (k'' & dr'' & r'' & IH').
       + apply (Hs _ Hy).
-      + exists (S k''), dr'', r''.
-        eapply reach_step; unfold not_root in *;
-        repeat rewrite Hpar; try assumption.
+      + destruct IH' as [nod_up IH'].
+        exists (S k''), dr'', r'', nod_y.
+        eapply reach_step; htlab_ne s'.
   Qed.
 
-    Context (f : Forest).
+  Let arr : @ST.array ST.model_refs (node T) := ST.MkArrayLoc base n.
+  Definition in_arr (x : nat) := x < n. 
 
-    Let arr : @ST.array ST.model_refs (node T) := ST.MkArrayLoc base n.
 
-    (* An array with base and n represents a set of elements between
-       base and n inclusive.
+  (* TODO: a refinement from an array of nodes to a FunForest (set of FunSets) *)
+  (* node at index i
+      parent : p
+      rank   : r
+      data   : x
 
-       This means every element of the array is an element of the set, including
-       the representative element.
-     *)
-
-    Definition in_arr (x : nat) := x < n. 
-
-    (* A function that extracts a list of nodes from range [base, base + n], which
-       are how we represent arrays. *)
-    Fixpoint list_node_from_arr
-      (m : store) (x : nat) (list_ret : list (node T)) : option (list (node T)) :=
-      match x with
-      | O =>
-          match read_at base m with
-          | Some val => Some (val :: list_ret)
-          | None => None
-            end
-      | S x' =>
-        match read_at (base + x') m with
-        | Some val => list_node_from_arr m x' (val :: list_ret)
-        | None => None
-        end
-    end.
-
-    Section StoreRep.
-
-      Context (m : store).
-
-      (** index `i` in `arr` holds node `nod` **)
-      Inductive NodeAt : T -> nat -> node T -> Prop :=
-      | MkNodeAt (d : T) (i : nat) (nod : node T) : 
-        in_arr i ->
-        data nod = Some d ->
-        cell m i = Some nod ->
-        NodeAt d i nod.
-
-      (** index `i` in `arr` represents node and is represented by set `s` that contains it. *)
-      Inductive RepElem : nat -> node T ->  L -> Prop :=
-      | MkRepElem (d : T) (i : nat) (nod : node T) (s : L) :
-        NodeAt d i nod ->
-        FunSet.In d s  ->
-        RepElem i nod s.
-
-      (** An array of nodes bounded by n is contained
-         in a forest f, and its elements are from list ns. *)
-      Inductive RepArr : list (node T) -> Forest -> Prop :=
-      | MkRepArr (ns : list (node T)) (f : Forest) :
-        length ns = n ->
-        (forall (i : nat),
-           i < n ->
-           read_at i m = nth_error ns i) ->
-        RepArr ns f. 
-
-      (** Two indices in array have parent-child relationship _directly_.  *)
-      Inductive DirectParent : L -> nat * node T -> nat * node T -> Prop := 
-      | MkDirectParent (l : L) (x y : nat) (nx ny : node T) :
-        RepElem x nx l ->
-        RepElem y ny l ->
-        parent nx = y -> 
-        DirectParent l (x, nx) (y, ny).
-
-      (* Two indices in array form Parent relationship.  *)
-      Inductive Parent : L -> nat * node T -> nat * node T -> Prop :=
-      | MkParentDirect (l : L) (x y : nat * node T) :
-        DirectParent l x y ->
-        Parent l x y
-      | MkParentRefl (l : L) (x : nat * node T) :
-        RepElem (fst x) (snd x) l ->
-        parent (snd x) = fst x ->
-        Parent l x x 
-      | MkParentTrans (l : L) (x y z : (nat * node T)) :
-        Parent l x y ->
-        Parent l y z ->
-        Parent l x z.
+      corresponds to:
+      set element x;
+      stored in set of type [FunSet], and the set contains p. 
+    *)
 
 
 
-    End StoreRep.
+  
 
-    (* node at index i
-       parent : p
-       rank   : r
-       data   : x
-
-       corresponds to:
-       set element x;
-       stored in set containing p
-
-      *)
-    Lemma spec_read m i l nod (Q : store -> node T -> Prop) :
-      RepElem m i nod l ->  
-      Q m nod ->
-      spec (E := exceptE Err) (ST.read_array arr i) m Q.
+  (** Proof that find_sim_rec terminates when given a node that has a root parent.
+   *)
+  Lemma find_sim_rec m d x k r (nod : node T) :
+      r < n ->
+      reach m nod d x k r -> 
+      Closed m -> 
+      Inv m -> 
+      x < n ->
+      spec (E := exceptE Err) (find_ST_rec arr x) m
+        (fun m' r' =>
+            r' = r /\ Inv m' /\ par m' r' = r' /\ has_label m' r' d).
     Proof.
-      intros HRepEl Hq.
-      inversion HRepEl. inversion H. subst.
-      eapply read_array; try eassumption.
-    Qed.
-
-
-    Example find_sim_rec1 l nod i m :
-        RepElem m i nod l ->
-        parent nod = i ->
-        spec (E := exceptE Err)
-          (find_ST_rec arr i) m
-          (fun m' r => r = i).
-      Proof using Type.
-        intros HRepE Hp. inversion HRepE. inversion H. subst. unfold in_arr in H4.
-        apply (spec_eutt_rewrite (unfold_find_ST_rec (parent nod) arr)).
-        apply spec_bind. eapply read_array; try eassumption. 
+      intros Hrlt.
+      induction 1 as
+        [ nod d x Hcell Hroot Hlabel _
+        | nod d x k r nod_S Hcell Hroot HreachS];
+        intros Hclos Hinv Hxlt;
+        apply (spec_eutt_rewrite (unfold_find_ST_rec _ arr));
+        apply spec_bind;
+        eapply read_array with (v := nod); eauto;
+        unfold is_root,not_root,par,get in Hroot;
+        rewrite Hcell in Hroot.
+      - rewrite Hroot.
         rewrite Nat.eqb_refl.
         apply spec_ret.
-        reflexivity.
-      Qed.
-        
-    Lemma find_sim_rec m d x k r (nod : node T) :
-        r < n ->
-        cell m x = Some nod -> Some d = data nod ->
-        reach m d x k r -> 
-        Closed m -> 
-        Inv m -> 
-        x < n ->
-        spec (E := exceptE Err) (find_ST_rec arr x) m
-          (fun m' r' =>
-             r' = r /\ Inv m' /\ par m' r' = r' /\ has_label m' r' d).
-      Proof.
-        intros Hrlt Hcell Hd.
-        induction 1 as [x Hx Hpar | x k r Hpar IH];
-          intros Hclos Hinv Hxlt;
-          apply (spec_eutt_rewrite (unfold_find_ST_rec _ arr));
-          apply spec_bind;
-          eapply read_array with (v := nod); eauto;
-          unfold has_label in Hpar; unfold is_root,not_root,par,get in Hpar.
-          rewrite Hcell in Hpar.
-        - 
-          rewrite Hpar.
-          rewrite Nat.eqb_refl.
-          apply spec_ret.
-          repeat split; try assumption.
-          apply Hinv.
-          unfold par. 
-          unfold get.
-          rewrite Hcell.
-          apply Hpar.
-        - rewrite Hcell in Hpar.
-          destruct (Nat.eqb_neq (parent nod) x) as [_ Hparf].
-          rewrite (Hparf Hpar). clear Hparf.
-          apply spec_bind.
-          replace (parent nod) with (par m x) by (unfold par,get; rewrite Hcell; auto).
-          eapply spec_weaken.
-          2 : {
-            apply IHIH; try assumption.
-            - give_up. (* cell m (par m x) = Some nod *)
-            - unfold Closed in Hclos. 
-              apply (Hclos _ Hxlt).
-          }
-          intros m' v [Hv [Hinv' [Hparv Hlabel]]].
-          apply spec_ret.
-          split; [apply Hv |]; repeat split; try assumption.
-          + apply Hinv'.
-          + specialize (reach_is_root m d (par m x) k r IH) as [ Hparr Hlab].
-            unfold Inv in Hinv'.
-            destruct Hinv' as [Hclos' Hreach].
-            apply Hreach.
-          Admitted.
-          
-          
-          
+        repeat split; try assumption.
+        apply Hinv.
+        unfold par.
+        unfold get.
+        rewrite Hcell. assumption.
+      -  
+        destruct (Nat.eqb_neq (parent nod) x) as [_ Hparf].
+        rewrite (Hparf Hroot). clear Hparf.
+        apply spec_bind.
+        replace (parent nod) with (par m x) by (unfold par,get; rewrite Hcell; auto).
+        eapply spec_weaken;
+          [| apply IHHreachS; try assumption; unfold Closed in Hclos; apply (Hclos _ Hxlt)].
+        intros m' v [Hv [Hinv' [Hparv Hlabel]]].
+        apply spec_ret.
+        split; [apply Hv |]; repeat split; try assumption.
+        + apply Hinv'.
+        + specialize (reach_is_root m nod_S d (par m x) k r HreachS) as [ Hparr Hlab].
+          unfold Inv in Hinv'.
+          destruct Hinv' as [Hclos' Hreach].
+          apply Hreach.
+    Qed.
 
 End Closed.     
 

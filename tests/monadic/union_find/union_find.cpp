@@ -930,16 +930,17 @@ void init_ST(std::span<node<uint64_t>> a, const List<uint64_t> &elems,
       return;
     }
     const auto &[el, rest] = std::get<List<uint64_t>::Cons>(cur_elems->v());
-    a[i] = node<uint64_t>{i, 0, el};
+    a[i] = node<uint64_t>{i, 0, std::make_optional<uint64_t>(el)};
     ++i;
     cur_elems = rest.get();
   }
 }
 
-std::shared_ptr<std::vector<node<T>>> make_ST(uint64_t n, uint64_t def,
+std::shared_ptr<std::vector<node<T>>> make_ST(uint64_t n,
                                               const List<uint64_t> &elems) {
   std::shared_ptr<std::vector<node<T>>> a =
-      std::make_shared<std::vector<node<T>>>(n, node<uint64_t>{0, 0, def});
+      std::make_shared<std::vector<node<T>>>(
+          n, node<uint64_t>{0, 0, std::optional<uint64_t>()});
   init_ST(*a, elems, n, 0);
   return a;
 }
@@ -954,7 +955,7 @@ uint64_t find_ST(std::span<node<uint64_t>> a, uint64_t fuel, uint64_t x) {
   struct _after_find_ST {
     uint64_t x;
     uint64_t k;
-    uint64_t el;
+    std::optional<uint64_t> el;
   };
 
   using _frame = std::variant<_call, _after_find_ST>;
@@ -973,7 +974,7 @@ uint64_t find_ST(std::span<node<uint64_t>> a, uint64_t fuel, uint64_t x) {
         auto _cs = a[x];
         uint64_t p = std::move(_cs).parent;
         uint64_t k = std::move(_cs).rank;
-        uint64_t el = std::move(_cs).data;
+        std::optional<uint64_t> el = std::move(_cs).data;
         if (p == x) {
           _result = x;
         } else {
@@ -998,10 +999,10 @@ void union_ST(uint64_t n, std::span<node<uint64_t>> a, uint64_t x, uint64_t y) {
   }
   auto _cs = a[rx];
   uint64_t kx = std::move(_cs).rank;
-  uint64_t ex = std::move(_cs).data;
+  std::optional<uint64_t> ex = std::move(_cs).data;
   auto _cs1 = a[ry];
   uint64_t ky = std::move(_cs1).rank;
-  uint64_t ey = std::move(_cs1).data;
+  std::optional<uint64_t> ey = std::move(_cs1).data;
   if (kx < ky) {
     a[rx] = node<uint64_t>{ry, kx, ex};
   } else if (ky < kx) {
@@ -1064,9 +1065,8 @@ List<bool> run_ST(uint64_t n, std::span<node<uint64_t>> a,
 }
 
 List<bool> union_find_ST_fuel(uint64_t n, const List<Op> &ops) {
-  List<uint64_t> elems = ListDef::seq(0, n);
-  uint64_t def = 0;
-  std::shared_ptr<std::vector<node<uint64_t>>> a = make_ST(n, def, elems);
+  std::shared_ptr<std::vector<node<uint64_t>>> a =
+      make_ST(n, ListDef::seq(0, n));
   return run_ST(n, *a, ops);
 }
 
@@ -1078,9 +1078,7 @@ uint64_t find_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
         if (u.parent == x0) {
           return x0;
         }
-        uint64_t r = crane::rec_call<uint64_t, uint64_t>(u.parent);
-        (*a)[x0] = node<uint64_t>{r, u.rank, u.data};
-        return r;
+        return crane::rec_call<uint64_t, uint64_t>(u.parent);
       },
       x);
 }
@@ -1094,10 +1092,10 @@ void union_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
   }
   auto _cs = (*a)[rx];
   uint64_t kx = std::move(_cs).rank;
-  uint64_t ex = std::move(_cs).data;
+  std::optional<uint64_t> ex = std::move(_cs).data;
   auto _cs1 = (*a)[ry];
   uint64_t ky = std::move(_cs1).rank;
-  uint64_t ey = std::move(_cs1).data;
+  std::optional<uint64_t> ey = std::move(_cs1).data;
   if (kx < ky) {
     (*a)[rx] = node<uint64_t>{ry, kx, ex};
   } else if (ky < kx) {
@@ -1161,9 +1159,8 @@ List<bool> run_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
 }
 
 List<bool> union_find_ST_rec(uint64_t n, const List<Op> &ops) {
-  List<uint64_t> elems = ListDef::seq(0, n);
-  uint64_t def = 0;
-  std::shared_ptr<std::vector<node<uint64_t>>> a = make_ST(n, def, elems);
+  std::shared_ptr<std::vector<node<uint64_t>>> a =
+      make_ST(n, ListDef::seq(0, n));
   return run_ST_rec(a, ops);
 }
 

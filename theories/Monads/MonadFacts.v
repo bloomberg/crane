@@ -158,24 +158,41 @@ Section EquationalTheory.
     destruct test; assumption.
   Qed.
 
+  (** eutt *)
+  Lemma eutt_eq_interp_if {U} {E0 E1 : Type -> Type}
+    (test : bool)
+    (t1 t2 : itree E0 U)
+    (h : forall T : Type@{interp.u0}, E0 T -> itree E1 T)
+    :
+    interp h (if test
+    then t1
+    else t2)
+    ≈
+    (if test then interp h t1 else interp h t2).
+  Proof. destruct test; reflexivity. Qed.
 
-(** Crane's [Ret] is the monad's [ret], definitionally. *)
-Lemma Ret_is_ret {R : Type} (x : R) : ((Ret x) : itree E R)  = ret x.
-  Proof using Type. reflexivity. Qed.
+  Lemma interp_ret_eutt {F R} {f : E ~> itree F} (x: R):
+    interp f (Ret x) ≈ Ret x.
+  Proof. rewrite unfold_interp. reflexivity. Qed.
 
-(** Left identity, stated with Crane's [Ret]. *)
-Theorem bind_Ret_l : forall A B (f : A -> itree E B) (x : A), bind (Ret x) f ≈ f x.
-  Proof.
-  setoid_rewrite Ret_is_ret.
-  setoid_rewrite Monad.bind_ret_l.
-  reflexivity.
-  Qed.
-          
 
-(** Right identity, stated with Crane's [Ret]. *)
-Theorem bind_Ret_r : forall A (x : itree E A), bind x (fun y => Ret y) ≈ x.
-  Proof.
-  intros A x. setoid_rewrite Monad.bind_ret_r. reflexivity. Qed.
+  (** Crane's [Ret] is the monad's [ret], definitionally. *)
+  Lemma Ret_is_ret {R : Type} (x : R) : ((Ret x) : itree E R)  = ret x.
+    Proof using Type. reflexivity. Qed.
+
+  (** Left identity, stated with Crane's [Ret]. *)
+  Theorem bind_Ret_l : forall A B (f : A -> itree E B) (x : A), bind (Ret x) f ≈ f x.
+    Proof.
+    setoid_rewrite Ret_is_ret.
+    setoid_rewrite Monad.bind_ret_l.
+    reflexivity.
+    Qed.
+
+
+  (** Right identity, stated with Crane's [Ret]. *)
+  Theorem bind_Ret_r : forall A (x : itree E A), bind x (fun y => Ret y) ≈ x.
+    Proof.
+    intros A x. setoid_rewrite Monad.bind_ret_r. reflexivity. Qed.
 
 End EquationalTheory.
 
@@ -206,3 +223,12 @@ Ltac change_to_monad :=
   change (@ITree.bind ?E) with (@Monad.bind (itree E) _);
   try setoid_rewrite Ret_is_ret.
 
+(** split a bind with [split_tactic] and apply [pre_tactic] to the head *)
+Ltac bind_split split_tactic pre_tactic :=
+  split_tactic ;[ pre_tactic | intros ]
+  ;cbv beta match.
+
+(** "Skip" the head of a bind by rewriting it to itself.
+     Inside proof mode this lets one step into the tail of a bind. *)
+Ltac head_bind_skip :=
+  bind_split ltac:(eapply (eutt_eq_bind' _ ltac:(refine_arg))) ltac:(reflexivity).

@@ -2735,18 +2735,11 @@ template <OrderedType X> struct Make {
 template <typename el> struct node {
   uint64_t parent;
   uint64_t rank;
-  el data;
+  std::optional<el> data;
 
   // ACCESSORS
   template <typename U> operator node<U>() const {
-    return {parent, rank, [&]() -> U {
-      if constexpr (crane_convertible<U, const el &>) {
-        return crane_convert<U>(data);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
+    return {parent, rank, std::optional<U>(data)};
   }
 };
 
@@ -2794,7 +2787,7 @@ void init_ST(std::span<node<uint64_t>> a, const List<uint64_t> &elems,
              uint64_t n, uint64_t i);
 /// `Acc_intro_generator` puts `2^10` layers of `Acc_intro` in front of `lt_wf`,
 /// so that `make_ST` also computes in Rocq.
-std::shared_ptr<std::vector<node<T>>> make_ST(uint64_t n, uint64_t def,
+std::shared_ptr<std::vector<node<T>>> make_ST(uint64_t n,
                                               const List<uint64_t> &elems);
 uint64_t find_ST(std::span<node<uint64_t>> a, uint64_t fuel, uint64_t x);
 void union_ST(uint64_t n, std::span<node<uint64_t>> a, uint64_t x, uint64_t y);
@@ -2816,6 +2809,8 @@ using FunForest = Make<FunSet>;
 using L = FunSet::t;
 using Forest = FunForest::t;
 L mk_set(uint64_t init);
+/// Given a forest and an element, finds the *largest* set that contains the
+/// element. *.
 std::optional<L> find_fun(const FunForest::t_ &f, uint64_t el);
 std::optional<Forest> union_fun(const FunForest::t_ &f, uint64_t x, uint64_t y);
 bool same_fun(const FunForest::t_ &f, uint64_t el1, uint64_t el2);
