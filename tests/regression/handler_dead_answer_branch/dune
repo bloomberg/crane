@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets handler_dead_answer_branch.cpp handler_dead_answer_branch.h)
+ (deps HandlerDeadAnswerBranch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} handler_dead_answer_branch.cpp handler_dead_answer_branch.h)))
+(rule
+ (targets handler_dead_answer_branch.t.exe)
+ (deps handler_dead_answer_branch.t.cpp handler_dead_answer_branch.cpp handler_dead_answer_branch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} handler_dead_answer_branch.t.exe handler_dead_answer_branch.t.cpp handler_dead_answer_branch.cpp)))
+(rule
+ (alias runtest)
+ (deps handler_dead_answer_branch.t.exe)
+ (action (run ./handler_dead_answer_branch.t.exe)))
+(rule
+ (alias runtest)
+ (deps HandlerDeadAnswerBranch.vo)
+ (action (progn)))

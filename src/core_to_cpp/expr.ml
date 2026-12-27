@@ -939,7 +939,13 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
         (* A value at the index its match refined, or at the box a callee
            erased the index to ({!Coerce.crossing_index_plan}). *)
         | Some _ when Option.has_some (refined ty) ->
-          Coerce.built (Option.get (refined ty)) inner_typed (Exactly ty)
+          let crossed = Coerce.built (Option.get (refined ty)) inner_typed (Exactly ty) in
+          ( match inner_typed.ty with
+          (* Dead, as [tt] above is, where [T1] is not the index: the branch
+             [Rd : cntE nat] of a handler run at [unit]. *)
+          | Typed from when Coerce.refined_index ~from ~into:ty ->
+            Cpp_ir.Build.iife (Some ty) [Coerce.return_at_index ~from ~into:ty inner]
+          | _ -> crossed )
         (* Only the boxed dimension: the pointer- and converting-constructor
            dimensions at this boundary have already been settled by the
            sub-expression that produced [inner]. *)

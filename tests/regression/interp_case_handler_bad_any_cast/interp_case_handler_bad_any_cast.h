@@ -190,7 +190,14 @@ struct InterpCaseHandlerBadAnyCast {
       }());
     }
     case CntE::RD: {
-      return itree_ret(crane_convert<T>(UINT64_C(4)));
+      return itree_ret([]() -> T {
+        if constexpr (crane_convertible<T, const uint64_t &>) {
+          return crane_convert<T>(UINT64_C(4));
+        } else {
+          throw std::logic_error("unreachable: impossible dependent match "
+                                 "branch");
+        }
+      }());
     }
     default:
       std::unreachable();

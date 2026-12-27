@@ -13,6 +13,7 @@
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -91,7 +92,14 @@ struct M {
   template <typename T1, typename T2>
   static Monads::stateT<st, crane_carrier_tc_609e8855cd7ad294, T2> base(AE) {
     return [](const Nat &s) {
-      return itree_ret(std::make_pair(s, crane_convert<T2>(s)));
+      return itree_ret(std::make_pair(s, [&]() -> T2 {
+        if constexpr (crane_convertible<T2, const Nat &>) {
+          return crane_convert<T2>(s);
+        } else {
+          throw std::logic_error("unreachable: impossible dependent match "
+                                 "branch");
+        }
+      }()));
     };
   }
 

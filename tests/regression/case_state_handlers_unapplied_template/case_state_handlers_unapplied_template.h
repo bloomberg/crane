@@ -309,7 +309,14 @@ struct CaseStateHandlersUnappliedTemplate {
         }()));
       }
       case CntE::RD: {
-        return itree_ret(std::make_pair(s, crane_convert<T1>(s)));
+        return itree_ret(std::make_pair(s, [&]() -> T1 {
+          if constexpr (crane_convertible<T1, const uint64_t &>) {
+            return crane_convert<T1>(s);
+          } else {
+            throw std::logic_error("unreachable: impossible dependent match "
+                                   "branch");
+          }
+        }()));
       }
       default:
         std::unreachable();

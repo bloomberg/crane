@@ -20,6 +20,7 @@
 #include <atomic>
 #include <crane_itree.h>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -100,7 +101,13 @@ struct AE {
 
   template <typename T> std::shared_ptr<ITree<T>> handle() const {
     const auto &[n] = *this;
-    return itree_ret(crane_convert<T>(n));
+    return itree_ret([&]() -> T {
+      if constexpr (crane_convertible<T, const Nat &>) {
+        return crane_convert<T>(n);
+      } else {
+        throw std::logic_error("unreachable: impossible dependent match branch");
+      }
+    }());
   }
 };
 

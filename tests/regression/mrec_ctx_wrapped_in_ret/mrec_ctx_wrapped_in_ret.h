@@ -275,7 +275,13 @@ template <Params ParamsI, typename T> std::shared_ptr<ITree<T>>
 CountE<ptr>::ctx(bool) const {
   const auto &[n0, p] = *this;
   if (std::holds_alternative<typename Nat::O>(n0.v())) {
-    return itree_ret(crane_convert<T>(Nat::o()));
+    return itree_ret([]() -> T {
+      if constexpr (crane_convertible<T, const Nat &>) {
+        return crane_convert<T>(Nat::o());
+      } else {
+        throw std::logic_error("unreachable: impossible dependent match branch");
+      }
+    }());
   }
   const auto &[n] = std::get<typename Nat::S>(n0.v());
   return itree_trigger(sum1_inl(CountE<ptr>::count(*n, p)));

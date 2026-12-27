@@ -143,11 +143,23 @@ struct CaseHandlerConcreteResult {
   static std::shared_ptr<ITree<uint64_t>> tr();
 
   template <typename T> static std::shared_ptr<ITree<T>> hl(AE) {
-    return itree_ret(crane_convert<T>(UINT64_C(1)));
+    return itree_ret([]() -> T {
+      if constexpr (crane_convertible<T, const uint64_t &>) {
+        return crane_convert<T>(UINT64_C(1));
+      } else {
+        throw std::logic_error("unreachable: impossible dependent match branch");
+      }
+    }());
   }
 
   template <typename T> static std::shared_ptr<ITree<T>> hr(AE) {
-    return itree_ret(crane_convert<T>(UINT64_C(2)));
+    return itree_ret([]() -> T {
+      if constexpr (crane_convertible<T, const uint64_t &>) {
+        return crane_convert<T>(UINT64_C(2));
+      } else {
+        throw std::logic_error("unreachable: impossible dependent match branch");
+      }
+    }());
   }
 
   static uint64_t result(uint64_t fuel,

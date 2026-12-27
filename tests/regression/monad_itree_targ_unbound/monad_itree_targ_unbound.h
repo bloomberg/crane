@@ -226,7 +226,13 @@ Monads::stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
                 throw std::logic_error("absurd case");
               });
     }
-    return itree_ret(std::make_pair(s, crane_convert<T2>(s)));
+    return itree_ret(std::make_pair(s, [&]() -> T2 {
+      if constexpr (crane_convertible<T2, const Nat &>) {
+        return crane_convert<T2>(s);
+      } else {
+        throw std::logic_error("unreachable: impossible dependent match branch");
+      }
+    }()));
   };
 }
 
