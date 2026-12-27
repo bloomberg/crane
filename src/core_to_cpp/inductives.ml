@@ -3150,8 +3150,20 @@ let gen_ind_header_v2 cx
               let n_ctors = Array.length cnames in
               let other_id = Id.of_string "_other" in
               let vmn_id = Id.of_string variant_member_name in
-              (* Whether a field of the types [src] and [dst] holds the
-                 inductive itself, at the instantiations converted between. *)
+              (* The inductives of the block whose conversion is split into one
+                 node's and its children's: every one with a converting
+                 constructor. *)
+              let split =
+                if is_coinductive then []
+                else
+                  name
+                  :: List.filter_map
+                       (fun (pname, _, ptys, _) ->
+                         if Array.for_all (fun tys_list -> tys_list = []) ptys then None else Some pname )
+                       mutual_partners
+              in
+              (* The inductive of [split] a field of the types [src] and [dst]
+                 holds itself, at the instantiations converted between. *)
               let own_child src dst =
                 let at names (t : Cpp_ir.Lowered.Type.t) =
                   let names_variable (t : Cpp_ir.Lowered.Type.t) x =
@@ -3160,74 +3172,69 @@ let gen_ind_header_v2 cx
                     | _ -> false
                   in
                   match t with
-                  | Shared_pointer (Entity_application (g, ts, _) | In_namespace (_, Entity_application (g, ts, _))) ->
-                    GlobRef.CanOrd.equal g name && List.compare_lengths ts names = 0
-                    && List.for_all2 names_variable ts names
-                  | _ -> false
+                  | Shared_pointer (Entity_application (g, ts, _) | In_namespace (_, Entity_application (g, ts, _)))
+                    when List.compare_lengths ts names = 0 && List.for_all2 names_variable ts names ->
+                    List.find_opt (GlobRef.CanOrd.equal g) split
+                  | _ -> None
                 in
-                (not is_coinductive) && at u_var_names src && at vars dst
+                match (at u_var_names src, at vars dst) with
+                | Some g, Some g' when GlobRef.CanOrd.equal g g' -> Some g
+                | _ -> None
+              in
+              (* A promoted parameter -- [ptr] in [Dvalue_base<ptr, iptr>],
+                 from the instance in scope where the inductive was declared
+                 -- leads [vars], and a field of its type is spelled by its own
+                 name whatever the names given for the variables.  It is a
+                 template parameter here like any other: the variable in its
+                 position, [_U0] on the source side. *)
+              let promoted_as var_names t =
+                let promoted =
+                  match name with
+                  | GlobRef.IndRef (kn, _) -> Base.Table.ind_promoted_params kn
+                  | _ -> []
+                in
+                let name_at id =
+                  let rec find k = function
+                    | [] -> None
+                    | p :: rest ->
+                      if Id.equal p id then List.nth_opt var_names k
+                      else find (k + 1) rest
+                  in
+                  find 0 promoted
+                in
+                Cpp_ir.Types.map
+                  (fun (t : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t ->
+                    match t with
+                    | (Variable (Index (_, Some id) | Named id) | Promoted_member id) as t -> (
+                      match name_at id with
+                      | Some u -> Variable (Named u)
+                      | None -> t )
+                    | t -> t )
+                  t
+              in
+              (* The fields of [c], the [i]th constructor of [owner], an
+                 inductive of the block, taking [tys_list]: each with its
+                 storage type in the source and here. *)
+              let constructor_fields owner c i tys_list =
+                let ctor_struct_name = ctor_struct_name_of_ref ~fallback_idx:i c in
+                List.mapi
+                  (fun j ty ->
+                    let stored var_names =
+                      promoted_as var_names
+                        (deapply_families owner var_names
+                           (constructor_field_storage cx ~name:owner ~is_coinductive var_names ty) )
+                    in
+                    (lookup_ctor_field_name ~owner:c ctor_struct_name j, stored u_var_names, stored vars) )
+                  tys_list
               in
               let gen_branch i tys_list =
                 let c = cnames.(i) in
                 let cname_id = ctor_struct_id_of_ref ~fallback_idx:i c in
-                let ctor_struct_name =
-                  ctor_struct_name_of_ref ~fallback_idx:i c
-                in
-                let field_info =
-                  List.mapi
-                    (fun j ty ->
-                      let field_id =
-                        lookup_ctor_field_name ~owner:c ctor_struct_name j
-                      in
-                      let make_field_ty var_names = field_storage_ty var_names ty in
-                      (* A promoted parameter -- [ptr] in [Dvalue_base<ptr,
-                         iptr>], from the instance in scope where the
-                         inductive was declared -- leads [vars], and a field
-                         of its type is spelled by its own name whatever the
-                         names given for the variables.  It is a template
-                         parameter here like any other: the variable in its
-                         position, [_U0] on the source side. *)
-                      let promoted_as var_names t =
-                        let promoted =
-                          match name with
-                          | GlobRef.IndRef (kn, _) -> Base.Table.ind_promoted_params kn
-                          | _ -> []
-                        in
-                        let name_at id =
-                          let rec find k = function
-                            | [] -> None
-                            | p :: rest ->
-                              if Id.equal p id then List.nth_opt var_names k
-                              else find (k + 1) rest
-                          in
-                          find 0 promoted
-                        in
-                        Cpp_ir.Types.map
-                          (fun (t : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t ->
-                            match t with
-                            | (Variable (Index (_, Some id) | Named id) | Promoted_member id) as t -> (
-                              match name_at id with
-                              | Some u -> Variable (Named u)
-                              | None -> t )
-                            | t -> t )
-                          t
-                      in
-                      let src_fty =
-                        promoted_as u_var_names
-                          (deapply_families name u_var_names
-                             (make_field_ty u_var_names) )
-                      in
-                      let dst_fty =
-                        promoted_as vars
-                          (deapply_families name vars (make_field_ty vars))
-                      in
-                      (field_id, src_fty, dst_fty))
-                    tys_list
-                in
+                let field_info = constructor_fields name c i tys_list in
                 let converted =
                   List.map
                     (fun (field_id, src_fty, dst_fty) ->
-                      if own_child src_fty dst_fty then E.Literal Null_pointer
+                      if own_child src_fty dst_fty <> None then E.Literal Null_pointer
                       else
                       (* A [crane::field] converts as what it holds: read it
                          unboxed, and the struct's constructor boxes the
@@ -3268,7 +3275,7 @@ let gen_ind_header_v2 cx
                  instantiation; see [init] below. *)
               let make_branch_body cname_id field_info converted =
                 match field_info with
-                | _ when List.for_all (fun (_, src, dst) -> own_child src dst) field_info -> [S.Return (Some (E.Local_aggregate {struct_ = cname_id; type_args = []; values = converted}))]
+                | _ when List.for_all (fun (_, src, dst) -> own_child src dst <> None) field_info -> [S.Return (Some (E.Local_aggregate {struct_ = cname_id; type_args = []; values = converted}))]
                 | _ ->
                   (* The alternative is named exactly as the
                      [std::holds_alternative] guard names it. *)
@@ -3361,65 +3368,92 @@ let gen_ind_header_v2 cx
               let converting ?delegate ?body inits =
                 constructor ~tparams ~explicit:false ~from_instantiation:true ?delegate ?body ctor_params inits
               in
-              (* The children that are values of the inductive itself are
-                 converted in a loop, whatever the shape they make, so a deep
-                 value cannot overflow the stack: one constructor converts a
-                 node and leaves them empty, and the converting constructor
-                 fills them in, node by node ([crane::convert_children]). *)
-              let children =
-                List.filter_map
-                  (fun (cname_id, field_info, _) ->
-                    match List.filter (fun (_, src, dst) -> own_child src dst) field_info with
-                    | [] -> None
-                    | own -> Some (cname_id, List.map (fun (f, _, _) -> f) own) )
-                  branches
+              (* The children that are values of the inductive itself, or of
+                 another of its block, are converted in a loop, whatever the
+                 shape they make, so a deep value cannot overflow the stack:
+                 one constructor converts a node and leaves them empty, and
+                 the converting constructor fills them in, node by node
+                 ([crane::convert_children]). *)
+              let children (owner, owner_cnames, owner_tys) =
+                List.filter_map Fun.id
+                  (List.mapi
+                     (fun i tys_list ->
+                       let c = owner_cnames.(i) in
+                       let own =
+                         List.filter_map
+                           (fun (f, src, dst) -> Option.map (fun g -> (f, g)) (own_child src dst))
+                           (constructor_fields owner c i tys_list)
+                       in
+                       if own = [] then None else Some (ctor_struct_id_of_ref ~fallback_idx:i c, own) )
+                     (Array.to_list owner_tys))
               in
-              if children = [] then [converting [(vmn_id, init)]]
+              let own_children = children (name, cnames, tys) in
+              let siblings =
+                List.filter_map
+                  (fun (pname, pcnames, ptys, _) ->
+                    if List.exists (GlobRef.CanOrd.equal pname) split then
+                      match children (pname, pcnames, ptys) with [] -> None | cs -> Some (pname, cs)
+                    else None )
+                  mutual_partners
+              in
+              if own_children = [] && List.length split <= 1 then [converting [(vmn_id, init)]]
               else
                 let to_id = Id.of_string "_to" and from_id = Id.of_string "_from" in
                 let pending_id = Id.of_string "_pending" and src_id = Id.of_string "_src" in
-                let self_ty : Cpp_ir.Lowered.Type.t =
-                  T.Entity_application (name, List.map B.named_variable vars, [])
+                let at names g : Cpp_ir.Lowered.Type.t =
+                  T.Entity_application (g, List.map B.named_variable names, [])
                 in
                 let node e = E.Named_call (Cpp_ir.Crane_rt.node_of, [], [e]) in
-                let fill cname_id field =
-                  let source = E.Access (Arrow, E.Local src_id, field) in
-                  let slot =
-                    E.Access
-                      ( Dot,
-                        E.Variant_get
-                          (T.Named (cname_id, []), Some (E.Access_call (Dot, E.Local to_id, Id.of_string "v_mut", []))),
-                        field )
+                (* Fills in the children of a node of [owner], whose
+                   constructors holding some are [cs]. *)
+                let filler (owner, cs) =
+                  let alternative cname_id =
+                    if GlobRef.CanOrd.equal owner name then T.Named (cname_id, []) else T.Member (at vars owner, cname_id)
                   in
-                  S.If
-                    { condition = source;
-                      then_ =
-                        [ S.Assign (slot, B.call (E.Allocate (Heap, self_ty)) [node (E.Dereference source)]);
-                          S.Expression (E.Access_call (Dot, E.Local pending_id, Id.of_string "add", [slot; source])) ];
-                      else_ = [] }
-                in
-                let fill_children =
-                  List.map
-                    (fun (cname_id, fields) ->
-                      S.If_declaration
-                        { name = src_id;
-                          type_ = T.Pointer T.Auto;
-                          init =
-                            E.Variant_get_if
-                              ( T.Member (source_ty, cname_id),
-                                E.Unary (Address_of, E.Access_call (Dot, E.Local from_id, Id.of_string "v", [])) );
-                          then_ = List.map (fill cname_id) fields;
-                          else_ = [] } )
-                    children
-                in
-                let filler =
+                  let fill cname_id (field, g) =
+                    let source = E.Access (Arrow, E.Local src_id, field) in
+                    let slot =
+                      E.Access
+                        ( Dot,
+                          E.Variant_get
+                            (alternative cname_id, Some (E.Access_call (Dot, E.Local to_id, Id.of_string "v_mut", []))),
+                          field )
+                    in
+                    S.If
+                      { condition = source;
+                        then_ =
+                          [ S.Assign (slot, B.call (E.Allocate (Heap, at vars g)) [node (E.Dereference source)]);
+                            S.Expression (E.Access_call (Dot, E.Local pending_id, Id.of_string "add", [slot; source])) ];
+                        else_ = [] }
+                  in
+                  let fill_children =
+                    List.map
+                      (fun (cname_id, fields) ->
+                        S.If_declaration
+                          { name = src_id;
+                            type_ = T.Pointer T.Auto;
+                            init =
+                              E.Variant_get_if
+                                ( T.Member (at u_var_names owner, cname_id),
+                                  E.Unary (Address_of, E.Access_call (Dot, E.Local from_id, Id.of_string "v", [])) );
+                            then_ = List.map (fill cname_id) fields;
+                            else_ = [] } )
+                      cs
+                  in
                   lambda
-                    [ (T.Reference (Lvalue, self_ty), Some to_id);
-                      (T.Reference (Lvalue, T.Const source_ty), Some from_id);
+                    [ (T.Reference (Lvalue, at vars owner), Some to_id);
+                      (T.Reference (Lvalue, T.Const (at u_var_names owner)), Some from_id);
                       (T.Reference (Lvalue, T.Auto), Some pending_id) ]
                     None fill_children ~capture:Runs_in_place
                 in
                 let node_param = Id.of_string "_node" in
+                (* Only the inductive itself, or others of its block too. *)
+                let convert_children, fillers =
+                  if List.length split <= 1 then (Cpp_ir.Crane_rt.convert_children, [filler (name, own_children)])
+                  else
+                    ( Cpp_ir.Crane_rt.convert_block_children,
+                      if own_children = [] then [] else List.map filler ((name, own_children) :: siblings) )
+                in
                 [ constructor ~tparams ~from_instantiation:true
                     [(node_param, T.External (Cpp_ir.Crane_rt.source_node, [source_ty]))]
                     [ ( vmn_id,
@@ -3430,9 +3464,10 @@ let gen_ind_header_v2 cx
                           [E.Access (Dot, E.Local node_param, Id.of_string "value")] ) ];
                   converting ~delegate:(node (E.Local other_id))
                     ~body:
-                      [ S.Expression
-                          (E.Named_call
-                             (Cpp_ir.Crane_rt.convert_children, [], [E.Dereference E.This; E.Local other_id; filler])) ]
+                      (if fillers = [] then []
+                       else
+                         [ S.Expression
+                             (E.Named_call (convert_children, [], E.Dereference E.This :: E.Local other_id :: fillers)) ])
                     [] ]
           in
           converting_ctor

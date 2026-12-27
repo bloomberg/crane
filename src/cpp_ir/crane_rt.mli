@@ -87,6 +87,9 @@ val node_of : string
 
 val convert_children : string
 
+val convert_block_children : string
+(** {!convert_children} over the inductives of a mutual block. *)
+
 val container_cast : string
 (** [crane_container_cast<Dst>(e)] -- converts a type-erased container
     elementwise. *)

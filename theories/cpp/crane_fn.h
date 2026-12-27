@@ -156,19 +156,18 @@ template <class S> source_node<S> node_of(const S &value) noexcept { return {val
 
 // The nodes built whose children are not.  The last added is held apart, so
 // that a list never allocates here.
-template <class D, class S> class pending_children {
-  using entry = std::pair<D *, const S *>;
-  entry last_{nullptr, nullptr};
-  std::vector<entry> rest_;
+template <class Entry> class node_stack {
+  std::optional<Entry> last_;
+  std::vector<Entry> rest_;
 
 public:
-  template <class Slot, class Source> void add(const Slot &slot, const Source &source) {
-    if (last_.first) rest_.push_back(last_);
-    last_ = {slot.get(), source.get()};
+  void push(Entry e) {
+    if (last_) rest_.push_back(*last_);
+    last_ = e;
   }
-  entry take() {
-    entry e = last_;
-    if (rest_.empty()) last_ = {nullptr, nullptr};
+  std::optional<Entry> pop() {
+    std::optional<Entry> e = last_;
+    if (rest_.empty()) last_.reset();
     else {
       last_ = rest_.back();
       rest_.pop_back();
@@ -177,13 +176,58 @@ public:
   }
 };
 
+template <class D, class S> struct pending_children : node_stack<std::pair<D *, const S *>> {
+  template <class Slot, class Source> void add(const Slot &slot, const Source &source) {
+    this->push({slot.get(), source.get()});
+  }
+};
+
 template <class D, class S, class Fill> void convert_children(D &to, const S &from, Fill &&fill) {
   pending_children<D, S> pending;
-  std::pair<D *, const S *> node{&to, &from};
-  while (node.first) {
-    fill(*node.first, *node.second, pending);
-    node = pending.take();
+  fill(to, from, pending);
+  while (auto node = pending.pop()) fill(*node->first, *node->second, pending);
+}
+
+// The same over a mutual block, whose nodes are of several types: one [fill]
+// for each inductive of it that holds children, and a node's own is found by
+// its type when it is added.
+template <class... Fills> struct block_fill : Fills... {
+  using Fills::operator()...;
+};
+
+template <class Fill> class pending_block {
+  struct entry {
+    void *to;
+    const void *from;
+    void (*step)(void *, const void *, pending_block &);
+  };
+  Fill &fill_;
+  node_stack<entry> nodes_;
+
+public:
+  explicit pending_block(Fill &fill) : fill_(fill) {}
+  template <class Slot, class Source> void add(const Slot &slot, const Source &source) {
+    push(slot.get(), source.get());
   }
+  template <class D, class S> void push(D *to, const S *from) {
+    // An inductive holding no child of the block is complete already.
+    if constexpr (requires { fill_(*to, *from, *this); })
+      nodes_.push({to, from, [](void *t, const void *f, pending_block &pending) {
+                     pending.fill_(*static_cast<D *>(t), *static_cast<const S *>(f), pending);
+                   }});
+  }
+  void run() {
+    while (auto node = nodes_.pop()) node->step(node->to, node->from, *this);
+  }
+};
+
+template <class D, class S, class... Fills>
+void convert_block_children(D &to, const S &from, Fills &&...fills) {
+  using fill = block_fill<std::remove_cvref_t<Fills>...>;
+  fill all{std::forward<Fills>(fills)...};
+  pending_block<fill> pending(all);
+  pending.push(&to, &from);
+  pending.run();
 }
 
 // ITree's rec and call in erased mode (theories/Monad/ITree.v).  rec body a

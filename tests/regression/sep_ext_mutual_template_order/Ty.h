@@ -36,8 +36,8 @@ public:
   explicit Tree(Node _v) : v_(std::move(_v)) {}
 
   template <typename U>
-  Tree(const Tree<U> &_other)
-      : v_([&]() -> variant_t {
+  explicit Tree(crane::source_node<Tree<U>> _node)
+      : v_([&](const Tree<U> &_other) -> variant_t {
           const auto &[a0, a1] = std::get<typename Tree<U>::Node>(_other.v());
           return Node{
               [&]() -> A {
@@ -48,9 +48,40 @@ public:
                                          "field at this instantiation");
                 }
               }(),
-              a1 ? std::make_shared<Forest<A>>(crane_convert<Forest<A>>(*a1))
-                 : nullptr};
-        }()) {}
+              nullptr};
+        }(_node.value)) {}
+
+  template <typename U>
+  Tree(const Tree<U> &_other) : Tree(crane::node_of(_other)) {
+    crane::convert_block_children(
+        *this,
+        _other,
+        [&](Tree<A> &_to, const Tree<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename Tree<U>::Node>(&_from.v())) {
+            if (_src->a1) {
+              std::get<Node>(_to.v_mut())
+                  .a1 = std::make_shared<Forest<A>>(crane::node_of(*_src->a1));
+              _pending.add(std::get<Node>(_to.v_mut()).a1, _src->a1);
+            }
+          }
+        },
+        [&](Forest<A> &_to, const Forest<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename Forest<U>::Cons>(&_from.v())) {
+            if (_src->a0) {
+              std::get<typename Forest<A>::Cons>(_to.v_mut())
+                  .a0 = std::make_shared<Tree<A>>(crane::node_of(*_src->a0));
+              _pending.add(std::get<typename Forest<A>::Cons>(_to.v_mut()).a0,
+                           _src->a0);
+            }
+            if (_src->a1) {
+              std::get<typename Forest<A>::Cons>(_to.v_mut())
+                  .a1 = std::make_shared<Forest<A>>(crane::node_of(*_src->a1));
+              _pending.add(std::get<typename Forest<A>::Cons>(_to.v_mut()).a1,
+                           _src->a1);
+            }
+          }
+        });
+  }
 
   static Tree<A> node(A a0, Forest<A> a1);
   // MANIPULATORS
@@ -91,29 +122,40 @@ public:
 
   template <typename U>
   explicit Forest(crane::source_node<Forest<U>> _node)
-      : v_([&](const Forest<U> &_other) -> variant_t {
+      : v_([](const Forest<U> &_other) -> variant_t {
           if (std::holds_alternative<typename Forest<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a0, a1] =
-                std::get<typename Forest<U>::Cons>(_other.v());
-            return Cons{
-                a0 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*a0))
-                   : nullptr,
-                nullptr};
+            return Cons{nullptr, nullptr};
           }
         }(_node.value)) {}
 
   template <typename U>
   Forest(const Forest<U> &_other) : Forest(crane::node_of(_other)) {
-    crane::convert_children(
-        *this, _other,
+    crane::convert_block_children(
+        *this,
+        _other,
         [&](Forest<A> &_to, const Forest<U> &_from, auto &_pending) {
           if (auto *_src = std::get_if<typename Forest<U>::Cons>(&_from.v())) {
+            if (_src->a0) {
+              std::get<Cons>(_to.v_mut())
+                  .a0 = std::make_shared<Tree<A>>(crane::node_of(*_src->a0));
+              _pending.add(std::get<Cons>(_to.v_mut()).a0, _src->a0);
+            }
             if (_src->a1) {
               std::get<Cons>(_to.v_mut())
                   .a1 = std::make_shared<Forest<A>>(crane::node_of(*_src->a1));
               _pending.add(std::get<Cons>(_to.v_mut()).a1, _src->a1);
+            }
+          }
+        },
+        [&](Tree<A> &_to, const Tree<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename Tree<U>::Node>(&_from.v())) {
+            if (_src->a1) {
+              std::get<typename Tree<A>::Node>(_to.v_mut())
+                  .a1 = std::make_shared<Forest<A>>(crane::node_of(*_src->a1));
+              _pending.add(std::get<typename Tree<A>::Node>(_to.v_mut()).a1,
+                           _src->a1);
             }
           }
         });

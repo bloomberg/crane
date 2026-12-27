@@ -21,6 +21,7 @@ let convertible = "crane_convertible"
 let source_node = "crane::source_node"
 let node_of = "crane::node_of"
 let convert_children = "crane::convert_children"
+let convert_block_children = "crane::convert_block_children"
 let container_cast = "crane_container_cast"
 let small_vector = "crane::small_vector"
 let lazy_ = "crane::lazy"
@@ -56,7 +57,7 @@ let saturating_header = "saturating.h"
 
 let header_of_name name =
   if List.mem name [saturating_add; saturating_sub; saturating_mul; saturating_cast] then Some saturating_header
-  else if List.mem name [node_of; convert_children] then Some erasure_header
+  else if List.mem name [node_of; convert_children; convert_block_children] then Some erasure_header
   else None
 
 let headers_written text =
