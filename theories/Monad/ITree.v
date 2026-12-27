@@ -17,6 +17,7 @@ From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 From Stdlib Require List.
+From ITree Require Events.State.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
@@ -38,8 +39,21 @@ Local Open Scope pstring_scope.
 #[export] Instance itreeF_mapping (E : Type -> Type) (R T : Type) : TypeMapping (itreeF E R T) :=
   event_family []
     [event (Ref (@RetF E R T)) "%a0"; event (Ref (@TauF E R T)) "%a0"; event (Ref (@VisF E R T)) ""].
-(** An erased tree has no structure to observe. *)
-Crane Extract Skip observe.
+(** An erased tree has performed its events where they were written, so
+    nothing is left of it to look at, nor to give its events another meaning:
+    what looks at a tree, interprets one, or joins handlers for one to be
+    interpreted by, is refused.  A handler by itself is a function like any
+    other. *)
+Definition no_tree : PrimString.string :=
+  "but Monad.ITree runs events where they are written, so there is no tree to inspect or interpret. Use Monad.ITreeReified.".
+#[export] Instance observe_mapping : OperationMapping (Ref (@observe)) := unsupported no_tree.
+#[export] Instance interp_mapping : OperationMapping (Ref (@interp)) := unsupported no_tree.
+#[export] Instance interp_state_mapping : OperationMapping (Ref (@ITree.Events.State.interp_state)) := unsupported no_tree.
+#[export] Instance interp_mrec_mapping : OperationMapping (Ref (@ITree.Interp.Recursion.interp_mrec)) := unsupported no_tree.
+#[export] Instance mrec_mapping : OperationMapping (Ref (@ITree.Interp.Recursion.mrec)) := unsupported no_tree.
+(** At functions ([Fun], [ktree]) [case_] is reduced to the match it is; what
+    is left joins handlers. *)
+#[export] Instance case_handlers_mapping : OperationMapping (Ref (@ITree.Basics.CategoryOps.case_)) := unsupported no_tree.
 
 (** An event is performed where it is written, so the trigger around it has
     nothing left to say.  Reified mode keeps the [Vis] node and so gives

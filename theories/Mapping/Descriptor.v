@@ -199,12 +199,14 @@ End Crane.
 (** How a value is created: an expression, or an initialiser of the owning
     [%result] slot followed by a body; for an operation, a structured body,
     a term or statements; for a constructor of an event family, statements,
-    whose [Arg "N"] is its field [N]. *)
+    whose [Arg "N"] is its field [N].  [Unsupported why], for an operation:
+    there is none, and a program using it is refused, with [why]. *)
 Inductive Construction : Type :=
 | Expr (cpp : string)
 | WithBody (initialiser body : string)
 | Structured (body : Crane.Cpp.Term)
-| Statements (body : list Crane.Cpp.Stmt).
+| Statements (body : list Crane.Cpp.Stmt)
+| Unsupported (why : string).
 
 (** What a copy costs: [BitCopy] a scalar or raw handle, [RetainIdentity] a
     shared identity (as [shared_ptr]), [DuplicateValue] an independent and

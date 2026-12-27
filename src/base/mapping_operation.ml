@@ -34,7 +34,7 @@ type argument = {
 
 type call_slot = Argument of argument | Instance of int
 
-type body = Structured of Mapping_term.t | Statements of Mapping_term.stmt list | Text of string
+type body = Structured of Mapping_term.t | Statements of Mapping_term.stmt list | Text of string | Unsupported of string
 
 type t = {
   instance : GlobRef.t;
@@ -436,6 +436,7 @@ let compile g =
     | Expr e -> Text (template e)
     | With_body ("", b) -> Text (template b)
     | With_body (i, b) -> Text ("%result = " ^ template i ^ "; " ^ template b)
+    | Unsupported why -> Unsupported why
   in
   (* An initialiser, compiled as the body is.  A call's arguments are
      evaluated once where the body names them more than once
@@ -509,7 +510,7 @@ let passes_through g =
   &&
   match (find g).body with
   | Structured t -> List.mem (Mapping_term.text t) (List.init (arity (find g)) (Printf.sprintf "%%a%d"))
-  | Statements _ | Text _ -> false
+  | Statements _ | Text _ | Unsupported _ -> false
 
 let event_result_type (type p) g : p Cpp_ir.Type.t option =
   let env = Global.env () in
@@ -573,7 +574,7 @@ let compile_event g k (body : Cpp.stmt list) =
        ~result_type:None ~yields_unit:(yields_unit sigma result) body)
 
 let statements g =
-  if is_operation_head g then match (find g).body with Statements b -> Some b | Structured _ | Text _ -> None
+  if is_operation_head g then match (find g).body with Statements b -> Some b | Structured _ | Text _ | Unsupported _ -> None
   else
     match g with
     | GlobRef.ConstructRef k when Mapping_plan.is_event_constructor g -> (
@@ -639,12 +640,14 @@ let slot_binder = function Argument a -> a.binder | Instance k -> k
 
 let text p =
   match p.body with
+  | Unsupported _ -> ""
   | Structured t -> Mapping_term.text t
   | Statements b -> Mapping_term.text_of_statements b
   | Text s -> s
 
 let splices p =
   match p.body with
+  | Unsupported _ -> Fun.const 0
   | Structured t -> Mapping_term.splices t
   | Statements b -> Mapping_term.statement_splices b
   | Text s ->

@@ -306,6 +306,7 @@ let construction cx c =
     With_body (i, string cx b)
   | 3, [t] -> Structured (term cx t)
   | 4, [b] -> Statements (list cx stmt b)
+  | 5, [s] -> Unsupported (string cx s)
   | _ -> fail cx ~what:"a Construction" c
 
 let strings cx c = list cx string c
@@ -688,6 +689,7 @@ let pr_construction = function
   | With_body (i, b) -> str "WithBody " ++ pr_string i ++ spc () ++ pr_string b
   | Structured _ -> str "Structured _"
   | Statements _ -> str "Statements _"
+  | Unsupported s -> str "Unsupported " ++ pr_string s
 
 let pr_copy = function
   | Bit_copy -> str "BitCopy"

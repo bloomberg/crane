@@ -1291,6 +1291,7 @@ let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass l
     pass "fix_shape" Core_passes.Fix_shape.structure;
     pass "prune" (Core_passes.Modutil.prune to_appear);
     pass "fresh_occurrences" Core_passes.Fresh_occurrences.structure;
+    effect_ "unsupported_operations" Core_passes.Unsupported_operations.structure;
     effect_ "local_types" (Core_passes.Local_types.structure (Core_to_cpp.Calls.local_types_lowering cx));
     effect_ "ir_check" Core_passes.Check.structure ]
 

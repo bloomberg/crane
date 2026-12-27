@@ -109,19 +109,6 @@ Crane Extract Skip cat.
 #[export] Instance inl_mapping : OperationMapping (Ref (@inl_)) := pass_through [] "bif" ["a"; "b"].
 (** [inr_] injects into a sum; it has no C++ of its own. *)
 #[export] Instance inr_mapping : OperationMapping (Ref (@inr_)) := pass_through [] "bif" ["a"; "b"].
-(** [case_ f g] reads which side of a sum an event came from.  Skipped, it left
-   a call with no callee at all; and it cannot be spelled as a dispatch
-   written out here, because the same constant is written both bare -- as the
-   handler an [interp] is given -- and applied to an event.  The helper is a
-   value, so it is both: what the template does not name, the use site
-   applies it to.  Its value arguments are the declaration's: the bifunctor
-   and the three objects come first, erased at a category over families but
-   passed all the same, so the two handlers are the fifth and sixth. *)
-#[export] Instance case_mapping : OperationMapping (Ref (@case_)) :=
-  {| operation_headers := ["crane_itree.h"];
-     operation_cpp := Structured (Call "itree_case" [] [Arg "f"; Arg "g"]);
-     operation_contract :=
-       PureOperation (uses Ignore ["bif"; "a"; "b"; "c"] ++ uses ReadCanonical ["f"; "g"]) ReturnValue [] |}.
 (** [resum], the subevent coercion, is the identity. *)
 #[export] Instance resum_mapping : OperationMapping (Ref (@resum)) := pass_through [] "a" ["b"].
 

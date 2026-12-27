@@ -82,8 +82,9 @@ type call_slot = Argument of argument | Instance of int
     which a call is lowered ({!Cpp_passes.Structured_operation}); one of
     statements, written in place at a call ({!Cpp_passes.Mapping_statements});
     or a text
-    ([Expr], [WithBody]) in the legacy term-template vocabulary. *)
-type body = Structured of Mapping_term.t | Statements of Mapping_term.stmt list | Text of string
+    ([Expr], [WithBody]) in the legacy term-template vocabulary; or none, for
+    the reason given ({!Core_passes.Unsupported_operations}). *)
+type body = Structured of Mapping_term.t | Statements of Mapping_term.stmt list | Text of string | Unsupported of string
 
 type t = {
   instance : Names.GlobRef.t;

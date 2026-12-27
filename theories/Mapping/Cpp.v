@@ -97,6 +97,13 @@ Definition pass_through {d : Declaration} (before : list string) (x : string) (a
      operation_contract :=
        PureOperation (uses Ignore before ++ uses ReadCanonical [x] ++ uses Ignore after) ReturnValue [] |}.
 
+(** An operation with no C++: a program using it is refused, [why] saying
+    what to do instead. *)
+Definition unsupported {d : Declaration} (why : string) : OperationMapping d :=
+  {| operation_headers := [];
+     operation_cpp := Unsupported why;
+     operation_contract := OpaqueOperation |}.
+
 (** A dictionary, which is a C++ type: text naming the operation's type
     arguments [%tN].  A class whose one method is its definition has the
     method's arguments, [args], which the dictionary ignores. *)

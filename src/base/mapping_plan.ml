@@ -348,6 +348,7 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
       fail (Pp.strbrk "materialises a view with a WithBody construction, which is not supported yet; use Expr.")
     | Structured _ | Statements _ ->
       fail (Pp.strbrk "materialises a view with a structured construction, which only an operation's body can be; use Expr.")
+    | Unsupported _ -> fail (Pp.strbrk "materialises a view with an Unsupported construction, which only an operation can be.")
   in
   (* A view conversion may read its component types back from a value
      ({!Cpp_passes.View_args}), with [obj.h]. *)
@@ -395,6 +396,7 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
                | Statements b -> Statements b
                | Structured _ ->
                  fail (Pp.strbrk "builds a constructor with a Structured construction, which only an operation's body can be; use Expr.")
+               | Unsupported _ -> fail (Pp.strbrk "builds a constructor with an Unsupported construction, which only an operation can be.")
              in
              (* A field declared at a type parameter is spelled as that
                 parameter's [%tN]; a recursive field as the matched value's
@@ -861,6 +863,11 @@ let tuple_binding p ((mind, i) as ip) n =
         (Printf.sprintf "const auto& [%s] = %%scrut; %%br0"
            (String.concat ", " (List.init arity (Printf.sprintf "%%b0a%d"))))
     | _ -> None
+
+let lacks_view ip =
+  match (find (GlobRef.IndRef ip)).interface with
+  | Abstract -> false
+  | Algebraic ctors -> List.exists (fun c -> c.view = None) ctors
 
 let match_template ip =
   let p = find (GlobRef.IndRef ip) in

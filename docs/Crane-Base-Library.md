@@ -221,6 +221,11 @@ From Crane Require Import Monad.ITreeReified.   (* reified mode *)
   events are dispatched by the smart constructors' mappings. Use it when the
   program only runs effects. Provides `itree`, `bind`, `Ret`, `Tau`, `Vis`,
   `trigger`, `hoist`, and the notations `e1 ;; e2` and `x <- c1 ;; c2`.
+  An action is run where it is written, or passed around suspended
+  (`stateT S (itree E)`), so no tree is left: a program that inspects one (a
+  match on `observe t`), interprets one (`interp`, `interp_state`, `mrec`) or
+  joins handlers for that (`case_ h1 h2`) is refused. A handler by itself is
+  an ordinary function, and `case_` at functions is accepted.
 - **Reified** (`Monad/ITreeReified.v`): `itree E R` extracts to
   `std::shared_ptr<ITree<R>>` (`crane_itree.h`); `bind` is a call, `Ret`,
   `Tau` and `Vis` are constructors, and `observe` can be matched. Use it for

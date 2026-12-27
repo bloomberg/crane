@@ -118,6 +118,7 @@ module Cpp = struct
 end
 
 type construction = Expr of string | With_body of string * string | Structured of Cpp.term | Statements of Cpp.stmt list
+  | Unsupported of string
 
 type copy_model =
   | Bit_copy

@@ -205,6 +205,7 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
       check_template where ("result" :: allowed) b
     | Structured _ -> failf "%s is a Structured construction, which only an operation's body can be" where
     | Statements _ -> failf "%s is a Statements construction, which only an operation's body or an event can be" where
+    | Unsupported _ -> failf "%s is Unsupported, which only an operation can be" where
   in
   (* Canonical type. *)
   List.iter (known "type_cpp") (List.rev (stored_names [] m.type_cpp));
@@ -436,7 +437,7 @@ let operation_mapping env ~instance ~(source : declaration) cx (m : operation_ma
       @ List.map (fun h -> (h, "result" :: template_allowed)) (holes b)
     (* Its arguments are named, not holes: checked as it is compiled
        ({!Mapping_term.resolve}). *)
-    | Structured _ | Statements _ -> []
+    | Structured _ | Statements _ | Unsupported _ -> []
   in
   List.iter
     (fun (h, allowed) ->

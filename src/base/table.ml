@@ -3165,6 +3165,7 @@ let inline_template r =
         | Structured term -> Some (structured_template p term)
         | Statements body -> Some (statements_template body (Mapping_operation.arity p))
         | Text s -> Some (Cpp_ir.Foreign.template_of_text s)
+        | Unsupported _ -> Some (Cpp_ir.Foreign.template_of_text "")
       else
         match (r, Mapping_operation.statements r) with
         | GlobRef.ConstructRef k, Some body ->
@@ -3341,17 +3342,6 @@ let indref_of_match pv =
   match pat with
   | Core.Pattern.Constructor {constructor = GlobRef.ConstructRef (ip, _); _} -> GlobRef.IndRef ip
   | _ -> raise Not_found
-
-(* A match on a typed-mapped inductive is custom: its template comes from
-   the constructor views, and asking compiles it, so that a match on an
-   abstract type, or on a constructor without a view, is refused here. *)
-let is_custom_match pv =
-  match indref_of_match pv with
-  | GlobRef.IndRef ip as r when Mapping_plan.is_type_head r ->
-    ignore (Mapping_plan.match_template ip);
-    true
-  | _ -> false
-  | exception Not_found -> false
 
 let inductive_match_template ip =
   if Mapping_plan.is_type_head (GlobRef.IndRef ip) then
@@ -3697,6 +3687,7 @@ let check_written_mapping_headers () =
       | Structured t -> Cpp_ir.Foreign_template.standard_names_in (Mapping_term.written_names t)
       | Statements b -> Cpp_ir.Foreign_template.standard_names_in (Mapping_term.written_names_of_statements b)
       | Text s -> of_text s
+      | Unsupported _ -> of_text ""
   in
   let check r =
     match r with
@@ -3768,6 +3759,42 @@ let is_monad_reified m =
     let n = String.length t and k = String.length "ITree" in
     let rec at i = i + k <= n && (String.sub t i k = "ITree" || at (i + 1)) in
     at 0
+
+(* Whether [ind] is the tree of a monad run where it is written, or the node
+   such a tree holds: nothing of either is left to match on. *)
+let is_performed_tree ind =
+  let holds m =
+    match m with
+    | GlobRef.IndRef ((mind, i) as ip) when is_monad m && not (is_monad_reified m) ->
+      let rec names c =
+        match Constr.kind c with
+        | Constr.Ind (ip', _) -> Ind.CanOrd.equal ip' ind
+        | _ -> Constr.fold (fun found c -> found || names c) false c
+      in
+      Ind.CanOrd.equal ip ind
+      || Array.exists names (Global.lookup_mind mind).Declarations.mind_packets.(i).Declarations.mind_user_lc
+    | _ -> false
+  in
+  Core.Ref.Can.Map.exists (fun m _ -> holds m) !monads
+
+(* A match on a typed-mapped inductive is custom: its template comes from
+   the constructor views, and asking compiles it, so that a match on an
+   abstract type, or on a constructor without a view, is refused here. *)
+let is_custom_match pv =
+  match indref_of_match pv with
+  | GlobRef.IndRef ip as r when Mapping_plan.is_type_head r ->
+    if Mapping_plan.lacks_view ip && is_performed_tree ip then
+      CErrors.user_err
+        Pp.(
+          hov 0
+            ( str "Crane: a match on" ++ spc () ++ Printer.pr_global r
+            ++ strbrk
+                 " inspects a tree of a monad run where it is written, so there is no tree to inspect. Use a mapping \
+                  that keeps the tree, as Monad.ITreeReified does." ));
+    ignore (Mapping_plan.match_template ip);
+    true
+  | _ -> false
+  | exception Not_found -> false
 
 let monad_of_operation r =
   let of_ operations = Option.map (fun (m, _, _) -> m) (Core.Ref.Can.Map.find_opt r operations) in

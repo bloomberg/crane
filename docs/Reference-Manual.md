@@ -506,7 +506,9 @@ initialiser declares (`WithBody "" "std::cin >> %result"` declares the slot
 and runs the body alone). Write the body as a `Structured` term wherever the
 term grammar can say it, and as `Statements` where it needs locals, loops or
 exceptions; text is the escape hatch for what neither can say, such as a
-lambda.
+lambda. `Unsupported "why"` (or `Cpp.unsupported "why"` for the whole
+instance) says the operation has no C++: extracting a program that uses it is
+an error naming the operation, the definition using it, and why.
 
 #### Structured bodies
 

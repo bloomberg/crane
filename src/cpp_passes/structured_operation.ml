@@ -21,7 +21,7 @@ let literal_value (e : expr) : Z.t option =
 
 let structured r =
   Base.Table.is_mapped_operation r
-  && match (Base.Mapping_operation.find r).body with Structured _ -> true | Statements _ | Text _ -> false
+  && match (Base.Mapping_operation.find r).body with Structured _ -> true | Statements _ | Text _ | Unsupported _ -> false
 
 let rec mapped_type (t : ty) =
   match t with
@@ -61,7 +61,7 @@ let create_preparations () = Hashtbl.create 8
 let prepare_splices r ~(values : expr list) =
   let op = Base.Mapping_operation.find r in
   match op.body with
-  | Text _ | Statements _ -> (Base.Mapping_operation.splices op, None)
+  | Text _ | Statements _ | Unsupported _ -> (Base.Mapping_operation.splices op, None)
   | Structured body ->
     let folded = fold r op values body in
     let prepared =
@@ -241,7 +241,7 @@ let lower_prepared {callee; body} ~instantiate ~types ~yields ~values =
 let lower r ~instantiate ~types ~result ~yields ~values =
   match (Base.Mapping_operation.find r).body with
   | Structured t -> lower_term r t ~instantiate ~types ~result ~yields ~values
-  | Statements _ | Text _ -> CErrors.anomaly Pp.(str "an operation lowered as a structured one: " ++ GlobRef.print r)
+  | Statements _ | Text _ | Unsupported _ -> CErrors.anomaly Pp.(str "an operation lowered as a structured one: " ++ GlobRef.print r)
 
 let lower_local r ~plan ~types ~values =
   match Base.Mapping_operation.local_initialiser (Base.Mapping_operation.find r) plan with

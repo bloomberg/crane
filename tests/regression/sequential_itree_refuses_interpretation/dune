@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets sequential_itree_refuses_interpretation.cpp sequential_itree_refuses_interpretation.h)
+ (deps SequentialItreeRefusesInterpretation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sequential_itree_refuses_interpretation.cpp sequential_itree_refuses_interpretation.h)))
+(rule
+ (targets sequential_itree_refuses_interpretation.t.exe)
+ (deps sequential_itree_refuses_interpretation.t.cpp sequential_itree_refuses_interpretation.cpp sequential_itree_refuses_interpretation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sequential_itree_refuses_interpretation.t.exe sequential_itree_refuses_interpretation.t.cpp sequential_itree_refuses_interpretation.cpp)))
+(rule
+ (alias runtest)
+ (deps sequential_itree_refuses_interpretation.t.exe)
+ (action (run ./sequential_itree_refuses_interpretation.t.exe)))
+(rule
+ (alias runtest)
+ (deps SequentialItreeRefusesInterpretation.vo)
+ (action (progn)))

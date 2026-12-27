@@ -262,6 +262,10 @@ val constructor_template : Names.constructor -> string
 (** The number of constructors of an inductive. *)
 val constructor_count : Names.inductive -> int
 
+(** Whether some constructor of the inductive, mapped with its constructors,
+    is mapped to be built only: no match on it can be written. *)
+val lacks_view : Names.inductive -> bool
+
 (** The match template of a mapped inductive, from its constructor views; a
     user error for an abstract type, a constructor without a view, or a
     [ReadViewProjection]. *)
