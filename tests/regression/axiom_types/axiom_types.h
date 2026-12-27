@@ -110,6 +110,43 @@ struct AxiomTypes {
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
 
+    template <typename U>
+    explicit list(crane::source_node<list<U>> _node)
+        : v_([&](const list<U> &_other) -> variant_t {
+            if (std::holds_alternative<typename list<U>::Nil>(_other.v())) {
+              return Nil{};
+            } else {
+              const auto &[a0, a1] =
+                  std::get<typename list<U>::Cons>(_other.v());
+              return Cons{
+                  [&]() -> A {
+                    if constexpr (crane_convertible<A, const U &>) {
+                      return crane_convert<A>(a0);
+                    } else {
+                      throw std::logic_error("unreachable: inactive "
+                                             "constructor field at this "
+                                             "instantiation");
+                    }
+                  }(),
+                  nullptr};
+            }
+          }(_node.value)) {}
+
+    template <typename U>
+    list(const list<U> &_other) : list(crane::node_of(_other)) {
+      crane::convert_children(
+          *this, _other,
+          [&](list<A> &_to, const list<U> &_from, auto &_pending) {
+            if (auto *_src = std::get_if<typename list<U>::Cons>(&_from.v())) {
+              if (_src->a1) {
+                std::get<Cons>(_to.v_mut())
+                    .a1 = std::make_shared<list<A>>(crane::node_of(*_src->a1));
+                _pending.add(std::get<Cons>(_to.v_mut()).a1, _src->a1);
+              }
+            }
+          });
+    }
+
     static list<A> nil() { return list<A>(Nil{}); }
 
     static list<A> cons(A a0, crane::shared_child_slot<list<A>> a1) {

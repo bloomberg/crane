@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_alias_element_conversion.cpp erased_alias_element_conversion.h)
+ (deps ErasedAliasElementConversion.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_alias_element_conversion.cpp erased_alias_element_conversion.h)))
+(rule
+ (targets erased_alias_element_conversion.t.exe)
+ (deps erased_alias_element_conversion.t.cpp erased_alias_element_conversion.cpp erased_alias_element_conversion.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_alias_element_conversion.t.exe erased_alias_element_conversion.t.cpp erased_alias_element_conversion.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_alias_element_conversion.t.exe)
+ (action (run ./erased_alias_element_conversion.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedAliasElementConversion.vo)
+ (action (progn)))

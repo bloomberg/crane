@@ -326,12 +326,6 @@ let converting_in (ds : Cpp_ir.Resolved.Decl.t list) =
     | _ -> ()
   in
   let exception Any_instantiation in
-  let erased =
-    Cpp_ir.Children.exists_type (function
-      | Cpp_ir.Type.Erased _ | Any | Rebind _ -> true
-      | External (name, _) -> String.equal name Cpp_ir.Crane_rt.constant_tc
-      | _ -> false )
-  in
   (* The type aliases [ds] declare, which a type written at an alias hides
      the inductives of. *)
   let aliases = ref [] in
@@ -344,6 +338,21 @@ let converting_in (ds : Cpp_ir.Resolved.Decl.t list) =
   in
   List.iter alias ds;
   let alias_of g = List.find_map (fun (r, t) -> if Base.Common.globref_equal r g then Some t else None) !aliases in
+  (* Whether [t] is or holds the erased type, through the aliases it is
+     written at: [List<token>], where [token] is [SigT<S, crane::obj>].  An
+     alias is entered once: a module's [t] may be written at itself. *)
+  let rec erased_past seen t =
+    Cpp_ir.Children.exists_type
+      (function
+        | Cpp_ir.Type.Erased _ | Any | Rebind _ -> true
+        | External (name, _) -> String.equal name Cpp_ir.Crane_rt.constant_tc
+        | Entity_application (g, _, _) ->
+          (not (List.exists (Base.Common.globref_equal g) seen))
+          && ( match alias_of g with Some rhs -> erased_past (g :: seen) rhs | None -> false )
+        | _ -> false )
+      t
+  in
+  let erased = erased_past [] in
   (* [t] holds every inductive written in it at type arguments, through the
      aliases it is written at. *)
   let rec held (t : Cpp_ir.Resolved.Type.t) =

@@ -13,6 +13,7 @@
 #include <initializer_list>
 #include <memory>
 #include <ranges>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -40,6 +41,40 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
+
+  template <typename U>
+  explicit List(crane::source_node<List<U>> _node)
+      : v_([&](const List<U> &_other) -> variant_t {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
+            return Nil{};
+          } else {
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
+            return Cons{
+                [&]() -> A {
+                  if constexpr (crane_convertible<A, const U &>) {
+                    return crane_convert<A>(a);
+                  } else {
+                    throw std::logic_error("unreachable: inactive constructor "
+                                           "field at this instantiation");
+                  }
+                }(),
+                nullptr};
+          }
+        }(_node.value)) {}
+
+  template <typename U>
+  List(const List<U> &_other) : List(crane::node_of(_other)) {
+    crane::convert_children(
+        *this, _other, [&](List<A> &_to, const List<U> &_from, auto &_pending) {
+          if (auto *_src = std::get_if<typename List<U>::Cons>(&_from.v())) {
+            if (_src->l) {
+              std::get<Cons>(_to.v_mut())
+                  .l = std::make_shared<List<A>>(crane::node_of(*_src->l));
+              _pending.add(std::get<Cons>(_to.v_mut()).l, _src->l);
+            }
+          }
+        });
+  }
 
   static List<A> nil() { return List<A>(Nil{}); }
 
