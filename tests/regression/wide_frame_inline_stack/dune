@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets wide_frame_inline_stack.cpp wide_frame_inline_stack.h)
+ (deps WideFrameInlineStack.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wide_frame_inline_stack.cpp wide_frame_inline_stack.h)))
+(rule
+ (targets wide_frame_inline_stack.t.exe)
+ (deps wide_frame_inline_stack.t.cpp wide_frame_inline_stack.cpp wide_frame_inline_stack.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wide_frame_inline_stack.t.exe wide_frame_inline_stack.t.cpp wide_frame_inline_stack.cpp)))
+(rule
+ (alias runtest)
+ (deps wide_frame_inline_stack.t.exe)
+ (action (run ./wide_frame_inline_stack.t.exe)))
+(rule
+ (alias runtest)
+ (deps WideFrameInlineStack.vo)
+ (action (progn)))

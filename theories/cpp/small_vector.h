@@ -18,8 +18,13 @@
 // a loopified function pushes one frame per level of the recursion it
 // replaced, so shallow recursions -- the common case -- never leave inline
 // storage, where a std::vector always paid one heap allocation per call.
-// N is 32: a balanced tree of a few billion nodes, or a random search tree
-// of tens of thousands, stays inline.
+// N is 32 for all but wide elements: a balanced tree of a few billion nodes,
+// or a random search tree of tens of thousands, stays inline.
+//
+// The inline storage takes at most inline_bytes, however wide T is: it lies
+// in the native frame of the function whose stack it is, which 32 frames
+// each saving a large record by value would overflow.  A T wider than that
+// has none, and its first element is on the heap.
 //
 // The stack is three pointers into one buffer, the inline one or a heap one,
 // so [back], [pop_back] and [emplace_back] are pointer bumps with no test of
@@ -44,7 +49,12 @@
 
 namespace crane {
 
-template <typename T, std::size_t N = 32> class small_vector {
+inline constexpr std::size_t inline_bytes = 8192;
+
+template <typename T>
+inline constexpr std::size_t inline_elements = sizeof(T) * 32 <= inline_bytes ? 32 : inline_bytes / sizeof(T);
+
+template <typename T, std::size_t N = inline_elements<T>> class small_vector {
 public:
   small_vector() noexcept : begin_(inline_ptr()), end_(begin_), cap_(begin_ + N) {}
 
@@ -82,19 +92,20 @@ private:
 
   [[gnu::noinline]] void grow() {
     std::size_t n = static_cast<std::size_t>(end_ - begin_);
-    T *fresh = static_cast<T *>(::operator new(2 * n * sizeof(T), std::align_val_t{alignof(T)}));
+    std::size_t cap = n == 0 ? 1 : 2 * n;
+    T *fresh = static_cast<T *>(::operator new(cap * sizeof(T), std::align_val_t{alignof(T)}));
     std::uninitialized_move(begin_, end_, fresh);
     std::destroy(begin_, end_);
     if (begin_ != inline_ptr()) release(begin_);
     begin_ = fresh;
     end_ = fresh + n;
-    cap_ = fresh + 2 * n;
+    cap_ = fresh + cap;
   }
 
   T *begin_;
   T *end_;
   T *cap_;
-  alignas(T) unsigned char inline_storage_[N * sizeof(T)];
+  alignas(T) unsigned char inline_storage_[N == 0 ? 1 : N * sizeof(T)];
 };
 
 } // namespace crane
