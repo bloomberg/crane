@@ -1,7 +1,8 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane (at 89848965f), native stack: [run]'s recursive call is under
+(** Regression for native recursion under copied continuations. Before
+    the fix, [run]'s recursive call is under
     three inlined continuations ([with_values], [with_outputs], [under]).
     With [Set Crane Loopify] only the copy of the call in [with_outputs]'s
     [else] branch becomes a step of the explicit stack; the copies in its
@@ -14,8 +15,8 @@
     frame of [run].  sizeof(client) is 832; a level takes 34,033 bytes at
     -O2 (58,140 at -O0), about 40 clients, and [t 246] crashes at -O2
     ([t 144] at -O0) with an 8 MB stack.
-    Expected: the calls in the [then] branch are steps of the explicit
-    stack too; failing that, a frame of a few clients.  [t n] is 15.
+    The calls in the [then] branch should also be steps of the explicit
+    stack. [t n] is 15.
 
     A model of qedb's [Cli/Driver.v] [run_client_at] (a CALL in a
     procedure's body, branch [ra258-s4]): six copies of the continuation,
@@ -83,7 +84,7 @@ Module ContinuationCopiedFrame.
 
   Definition start : client :=
     {| stack := [1; 2; 3]; vars := [4; 5; 6]; f0 := []; f1 := []; f2 := []; f3 := []; f4 := []; f5 := []; f6 := []; f7 := []; f8 := []; f9 := []; f10 := []; f11 := []; f12 := []; f13 := []; f14 := []; f15 := []; f16 := []; f17 := []; f18 := []; f19 := []; f20 := []; f21 := []; f22 := []; f23 := [] |}.
-  (* The number a run of depth [n] leaves: 101 + [n] from 100. *)
+  (* Each continuation restores the previous vars, so their sum is 15. *)
   Definition t (n : nat) : nat := fold_right Nat.add 0 (vars (state (run n start 100))).
 End ContinuationCopiedFrame.
 Crane Extraction "continuation_copied_frame" ContinuationCopiedFrame.

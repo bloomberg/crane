@@ -57,13 +57,23 @@ ContinuationCopiedFrame::outcome ContinuationCopiedFrame::run(
     uint64_t depth;
   };
 
-  struct _after_run {};
+  struct _after_run {
+    ContinuationCopiedFrame::client s;
+  };
 
   struct _after_run_in_S {
     List<uint64_t> old;
+    ContinuationCopiedFrame::client s;
   };
 
-  using _frame = std::variant<_call, _after_run, _after_run_in_S>;
+  struct _after_run_in_S_2 {};
+
+  struct _after_run_in_S_3 {
+    List<uint64_t> old;
+  };
+
+  using _frame = std::variant<_call, _after_run, _after_run_in_S,
+                              _after_run_in_S_2, _after_run_in_S_3>;
   ContinuationCopiedFrame::outcome _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{m, s, depth});
@@ -84,22 +94,27 @@ ContinuationCopiedFrame::outcome ContinuationCopiedFrame::run(
           m_ = m;
         }
         if (88 < m_) {
-          ContinuationCopiedFrame::outcome r;
           ContinuationCopiedFrame::client s0 =
               with_vars(s, List<uint64_t>::cons(m_, s.vars));
           if (m_ == 99) {
             auto &&_sv0 = call_of(s0, m_);
             if (std::holds_alternative<ContinuationCopiedFrame::call::Plain>(
                     _sv0.v())) {
-              r = plain(s0, m_);
+              ContinuationCopiedFrame::outcome r = plain(s0, m_);
+              _result =
+                  outcome{with_vars(r.state, std::move(s).vars), r.failed};
             } else {
               const auto &[u, _] =
                   std::get<ContinuationCopiedFrame::call::Nested>(_sv0.v());
+              ContinuationCopiedFrame::outcome r;
               if (depth == 0) {
                 r = plain(s0, u);
+                _result =
+                    outcome{with_vars(r.state, std::move(s).vars), r.failed};
               } else {
                 uint64_t d_ = depth - 1;
-                r = converts(run(d_, s0, u));
+                _stack.emplace_back(_after_run{std::move(s)});
+                _stack.emplace_back(_call{u, std::move(s0), d_});
               }
             }
           } else {
@@ -107,24 +122,33 @@ ContinuationCopiedFrame::outcome ContinuationCopiedFrame::run(
             auto &&_sv1 = call_of(s0, m_);
             if (std::holds_alternative<ContinuationCopiedFrame::call::Plain>(
                     _sv1.v())) {
-              ContinuationCopiedFrame::outcome r0 =
+              ContinuationCopiedFrame::outcome r =
                   plain(with_stack(s0, List<uint64_t>::cons(m_, old)), m_);
-              r = outcome{with_stack(r0.state, old), r0.failed};
+              ContinuationCopiedFrame::outcome r0 =
+                  outcome{with_stack(r.state, old), r.failed};
+              _result =
+                  outcome{with_vars(r0.state, std::move(s).vars), r0.failed};
             } else {
               const auto &[u, _] =
                   std::get<ContinuationCopiedFrame::call::Nested>(_sv1.v());
-              ContinuationCopiedFrame::outcome r0;
+              ContinuationCopiedFrame::outcome r;
               if (depth == 0) {
-                r0 = plain(with_stack(s0, List<uint64_t>::cons(m_, old)), u);
+                r = plain(with_stack(s0, List<uint64_t>::cons(m_, old)), u);
+                {
+                  ContinuationCopiedFrame::outcome r0 =
+                      outcome{with_stack(r.state, old), r.failed};
+                  _result = outcome{with_vars(r0.state, std::move(s).vars),
+                                    r0.failed};
+                }
               } else {
                 uint64_t d_ = depth - 1;
-                r0 = converts(
-                    run(d_, with_stack(s0, List<uint64_t>::cons(m_, old)), u));
+                _stack.emplace_back(_after_run_in_S{old, std::move(s)});
+                _stack.emplace_back(
+                    _call{u, with_stack(s0, List<uint64_t>::cons(m_, old)),
+                          d_});
               }
-              r = outcome{with_stack(r0.state, old), r0.failed};
             }
           }
-          _result = outcome{with_vars(r.state, std::move(s).vars), r.failed};
         } else if (m_ == 99) {
           auto &&_sv2 = call_of(s, m_);
           if (std::holds_alternative<ContinuationCopiedFrame::call::Plain>(
@@ -137,7 +161,7 @@ ContinuationCopiedFrame::outcome ContinuationCopiedFrame::run(
               _result = plain(s, u);
             } else {
               uint64_t d_ = depth - 1;
-              _stack.emplace_back(_after_run{});
+              _stack.emplace_back(_after_run_in_S_2{});
               _stack.emplace_back(_call{u, std::move(s), d_});
             }
           }
@@ -158,7 +182,7 @@ ContinuationCopiedFrame::outcome ContinuationCopiedFrame::run(
               _result = outcome{with_stack(r.state, old), r.failed};
             } else {
               uint64_t d_ = depth - 1;
-              _stack.emplace_back(_after_run_in_S{old});
+              _stack.emplace_back(_after_run_in_S_3{old});
               _stack.emplace_back(
                   _call{u, with_stack(s, List<uint64_t>::cons(m_, old)), d_});
             }
@@ -166,10 +190,22 @@ ContinuationCopiedFrame::outcome ContinuationCopiedFrame::run(
         }
       }
     } else if (std::holds_alternative<_after_run>(_popped)) {
+      auto [s] = std::move(std::get<_after_run>(_popped));
+      _stack.pop_back();
+      ContinuationCopiedFrame::outcome r = converts(_result);
+      _result = outcome{with_vars(r.state, std::move(s).vars), r.failed};
+    } else if (std::holds_alternative<_after_run_in_S>(_popped)) {
+      auto [old, s] = std::move(std::get<_after_run_in_S>(_popped));
+      _stack.pop_back();
+      ContinuationCopiedFrame::outcome r = converts(_result);
+      ContinuationCopiedFrame::outcome r0 =
+          outcome{with_stack(r.state, old), r.failed};
+      _result = outcome{with_vars(r0.state, std::move(s).vars), r0.failed};
+    } else if (std::holds_alternative<_after_run_in_S_2>(_popped)) {
       _stack.pop_back();
       _result = converts(_result);
     } else {
-      auto [old] = std::move(std::get<_after_run_in_S>(_popped));
+      auto [old] = std::move(std::get<_after_run_in_S_3>(_popped));
       _stack.pop_back();
       ContinuationCopiedFrame::outcome r = converts(_result);
       _result = outcome{with_stack(r.state, old), r.failed};

@@ -166,6 +166,24 @@ and branch_reaches_call cx group ~depth branches =
     (fun {Core.Match.Branch.binders = ids; body = b; _} -> reaches_call cx group ~depth:(depth + List.length ids) b)
     branches
 
+(* A match that hides a recursive branch when evaluated as a bound value.
+   In-place matches can enclose such a match in their result. *)
+let rec blocks_branch_call cx group ~depth e =
+  match e with
+  | Core.Expr.Match {scrutinee_type; branches; _} ->
+    branches_block_call cx group ~depth scrutinee_type branches
+  | Core.Expr.Let {value; body; _} ->
+    blocks_branch_call cx group ~depth value || blocks_branch_call cx group ~depth:(depth + 1) body
+  | _ -> false
+
+and branches_block_call cx group ~depth ty branches =
+  if Recursion.match_bound_in_place ty branches then
+    Array.exists
+      (fun {Core.Match.Branch.binders; body; _} ->
+        blocks_branch_call cx group ~depth:(depth + List.length binders) body)
+      branches
+  else branch_reaches_call cx group ~depth branches
+
 (* How many nodes copying what follows a bound match into its branches may
    add ({!scope}).  Each copy is what follows one match, never the program
    around it, so code grows by at most this much per match, however the
@@ -230,6 +248,24 @@ let into_branches ~opens ~fresh ~rty (id, ty, occ) branches rest =
 let arrow_result ty =
   match Base.Core_util.type_simpl ty with Core.Type.Arrow {result; _} -> Some result | _ -> None
 
+(* [body] under one more binder, outside the one it reads as
+   [Bound_variable 1]. *)
+let lift_under_one body =
+  match Base.Core_util.ast_lift 1 (Core.Expr.Lambda {parameter = Core.Binder_name.Anonymous;
+                                                     parameter_type = Core.Type.Unknown; body}) with
+  | Core.Expr.Lambda {body; _} -> body
+  | _ -> assert false
+
+(* [let x := value in body] with the lets [value] starts with taken out
+   first: a let whose value is a let is a shape lowering does not keep its
+   scopes straight in. *)
+let rec float_let binder binder_type occurrence value body =
+  match value with
+  | Core.Expr.Let {binder = y; binder_type = yt; value = v; body = b; occurrence = yo} ->
+    Core.Expr.Let {binder = y; binder_type = yt; value = v; occurrence = yo;
+                   body = float_let binder binder_type occurrence b (lift_under_one body)}
+  | _ -> Core.Expr.Let {binder; binder_type; value; body; occurrence}
+
 (* [scope ~group ~depth ?expected e] -- [e], at binder depth [depth], with
    every call to [group] that sits at a strictly evaluated, non-tail
    position bound to a variable first, in evaluation order.  Branches,
@@ -243,10 +279,11 @@ let arrow_result ty =
 
    A match bound to a variable runs where it is bound, in a lambda invoked
    in place or a conditional expression, so the calls ending its branches
-   are no turns of a loop ({!Recursion.match_bound_in_place}).  Where
-   the scope's type is known ([expected], a branch's annotation), what
-   follows such a match is copied into each of its branches instead, after
-   the branch's own bindings, its lets and one-branch matches:
+   are no turns of a loop.  A match emitted in place can still contain
+   another such match.  Where the scope's type is known ([expected], a
+   branch's annotation), what follows a recursive match is copied into
+   each of its branches, after the branch's own lets and one-branch
+   matches:
    [let t := match x with p => b in k] becomes [match x with p => let t :=
    b in k], evaluated in the same order, as
    long as the copies stay within {!duplication_budget}. *)
@@ -424,7 +461,8 @@ let rec scope cx ~group ~depth ?expected e =
                                                 occurrence = case_occ};
                        body = rest;
                        occurrence = occ}, Some rty
-        when (not (Recursion.match_bound_in_place cty branches)) && branch_reaches_call cx group ~depth branches ->
+        when (not (Match_kind.is_record (Match_kind.classify cty branches)))
+             && branches_block_call cx group ~depth cty branches ->
         into_branches ~opens:group.opens ~fresh:group.fresh ~rty (id, ty, occ) branches rest
         |> Option.map (fun branches ->
                Core.Expr.Match {scrutinee_type = cty; scrutinee = scrut; branches = Array.map
@@ -436,6 +474,11 @@ let rec scope cx ~group ~depth ?expected e =
     in
     match pushed, e with
     | Some e', _ -> e'
+    | None, Core.Expr.Let {binder; binder_type; value = (Core.Expr.Let _ as value); body; occurrence}
+      when reaches_call cx group ~depth value ->
+      (* Keep the recursive continuation in statement position, where each
+         call can suspend and resume the enclosing machine. *)
+      distribute ~depth (float_let binder binder_type occurrence value body)
     | None, Core.Expr.Let {binder = id; binder_type = ty; value = rhs; body; occurrence = occ} ->
       Core.Expr.Let {binder = id;
                      binder_type = ty;
@@ -694,24 +737,6 @@ let body_at (use : Core.Global_use.t) {ty; body; _} =
   else if Base.Core_util.written_covers use n then
     Some (Base.Core_util.instantiate_body ~reader:"normalize.prefix_work" use body)
   else None
-
-(* [body] under one more binder, outside the one it reads as
-   [Bound_variable 1]. *)
-let lift_under_one body =
-  match Base.Core_util.ast_lift 1 (Core.Expr.Lambda {parameter = Core.Binder_name.Anonymous;
-                                                     parameter_type = Core.Type.Unknown; body}) with
-  | Core.Expr.Lambda {body; _} -> body
-  | _ -> assert false
-
-(* [let x := value in body] with the lets [value] starts with taken out
-   first: a let whose value is a let is a shape lowering does not keep its
-   scopes straight in. *)
-let rec float_let binder binder_type occurrence value body =
-  match value with
-  | Core.Expr.Let {binder = y; binder_type = yt; value = v; body = b; occurrence = yo} ->
-    Core.Expr.Let {binder = y; binder_type = yt; value = v; occurrence = yo;
-                   body = float_let binder binder_type occurrence b (lift_under_one body)}
-  | _ -> Core.Expr.Let {binder; binder_type; value; body; occurrence}
 
 let rec inline_prefix_work cands e =
   match e with

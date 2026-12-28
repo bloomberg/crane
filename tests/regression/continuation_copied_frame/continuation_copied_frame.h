@@ -1,18 +1,18 @@
 #pragma once
 /// @file
-/// Crane (at 89848965f), native stack: `run`'s recursive call is under three
-/// inlined continuations (`with_values`, `with_outputs`, `under`). With
-/// `Set Crane Loopify` only the copy of the call in `with_outputs`'s `else`
-/// branch becomes a step of the explicit stack; the copies in its `then`
-/// branch, whose result two nested `let r := k ...` read, stay native: r =
-/// converts(run(d_, s0, u)); r0 = converts(run(d_, with_stack(s0,
-/// List\<uint64_t\>::cons(m_, old)), u)); And each level is large: every
-/// inlined copy of the continuation has its own `client` and `outcome` locals
-/// and temporaries, by value, in the one frame of `run`. sizeof(client) is 832;
-/// a level takes 34,033 bytes at -O2 (58,140 at -O0), about 40 clients, and
-/// `t 246` crashes at -O2 (`t 144` at -O0) with an 8 MB stack. Expected: the
-/// calls in the `then` branch are steps of the explicit stack too; failing
-/// that, a frame of a few clients. `t n` is 15.
+/// Regression for native recursion under copied continuations. Before the fix,
+/// `run`'s recursive call is under three inlined continuations (`with_values`,
+/// `with_outputs`, `under`). With `Set Crane Loopify` only the copy of the call
+/// in `with_outputs`'s `else` branch becomes a step of the explicit stack; the
+/// copies in its `then` branch, whose result two nested `let r := k ...` read,
+/// stay native: r = converts(run(d_, s0, u)); r0 = converts(run(d_,
+/// with_stack(s0, List\<uint64_t\>::cons(m_, old)), u)); And each level is
+/// large: every inlined copy of the continuation has its own `client` and
+/// `outcome` locals and temporaries, by value, in the one frame of `run`.
+/// sizeof(client) is 832; a level takes 34,033 bytes at -O2 (58,140 at -O0),
+/// about 40 clients, and `t 246` crashes at -O2 (`t 144` at -O0) with an 8 MB
+/// stack. The calls in the `then` branch should also be steps of the explicit
+/// stack. `t n` is 15.
 ///
 /// A model of qedb's `Cli/Driver.v` `run_client_at` (a CALL in a procedure's
 /// body, branch `ra258-s4`): six copies of the continuation, none on an
