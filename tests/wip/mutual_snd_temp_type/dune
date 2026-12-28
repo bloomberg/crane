@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_snd_temp_type.cpp mutual_snd_temp_type.h)
+ (deps MutualSndTempType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_snd_temp_type.cpp mutual_snd_temp_type.h)))
+(rule
+ (targets mutual_snd_temp_type.t.exe)
+ (deps mutual_snd_temp_type.t.cpp mutual_snd_temp_type.cpp mutual_snd_temp_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_snd_temp_type.t.exe mutual_snd_temp_type.t.cpp mutual_snd_temp_type.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_snd_temp_type.t.exe)
+ (action (run ./mutual_snd_temp_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualSndTempType.vo)
+ (action (progn)))
