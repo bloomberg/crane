@@ -930,11 +930,12 @@ let lower_local_tail_loops ~unit ~tparams stmts = loopify_inner_lambdas ~unit ~t
 
 let lower_function_locals ~unit ~tparams params body = loopify_inner_lambdas ~unit ~tparams ~outer_env:params body
 
-let local_frame_machine ~unit ~member ~name ~binders ~varying ~parts ~modes ~tparams check params ret_ty body =
+let local_frame_machine ~unit ~nested ~member ~name ~binders ~varying ~parts ~modes ~tparams check params ret_ty body =
   let name = Id.to_string name in
   Option.bind
     (checked_frame_machine ~unit (Some (Control_ir.Loop.Member (fst member, snd member))) (fun entered ->
-         transform_nontail ~unit ~fn_name:name ~loop:(Control_ir.Loop.Member (fst member, snd member)) ~varying ~binders
+         transform_nontail ~unit ~fn_name:name ~loop:(Control_ir.Loop.Member (fst member, snd member)) ~nested ~varying
+           ~binders
            ~entered_by:(entered_by_member member) ~entered ~parts ~modes check tparams
            params ret_ty body ) )
     (fun (machine, _) ->

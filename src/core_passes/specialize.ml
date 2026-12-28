@@ -459,30 +459,33 @@ let reduce_matched defs body =
 
 (** {1 Continuations of a loop} *)
 
-(* How many uses of the functions [members] [e] makes inside a lambda or a
-   local fixpoint: code a loop of theirs cannot step through, since it runs
-   only when the closure is called. *)
-let enclosed_uses members e =
+(* How many uses of the functions [members], or of the variables of its scope
+   [local] says are such functions too, by index, [e] makes inside a lambda
+   or a local fixpoint: code a loop of theirs cannot step through, since it
+   runs only when the closure is called. *)
+let enclosed_uses ?(local = fun _ -> false) members e =
   let n = ref 0 in
-  let rec go enclosed e =
+  let rec go enclosed depth e =
     match e with
     | Core.Expr.Global {callee = g; _} when enclosed && List.exists (same g) members -> incr n
-    | Core.Expr.Lambda {body; _} -> go true body
+    | Core.Expr.Bound_variable {index = i; _} when enclosed && i > depth && local (i - depth) -> incr n
+    | Core.Expr.Lambda {body; _} -> go true (depth + 1) body
     | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
-      Array.iter (fun (m : _ Core.Recursion.Member.at) -> go true m.body) g.members
-    | e -> Base.Core_util.ast_iter (go enclosed) e
+      let k = Core.Recursion.Group.length g in
+      Array.iter (fun (m : _ Core.Recursion.Member.at) -> go true (depth + k) m.body) g.members
+    | Core.Expr.Let {value; body; _} ->
+      go enclosed depth value;
+      go enclosed (depth + 1) body
+    | Core.Expr.Match {scrutinee; branches; _} ->
+      go enclosed depth scrutinee;
+      Array.iter
+        (fun (b : _ Core.Match.Branch.at) -> go enclosed (depth + List.length b.binders) b.body)
+        branches
+    | e -> Base.Core_util.ast_iter (go enclosed depth) e
   in
-  go false e;
+  go false 0 e;
   !n
 
-(** [body], of a member of the recursive group [members] that is
-    loopified, with each call of a definition that is no fixpoint unfolded
-    where one of its arguments is a closure calling the group and the
-    unfolding takes such a call out of every closure: [bind (eval a) (fun x
-    => .. eval b ..)] is [match eval a with Some x => .. eval b .. | None =>
-    None], each call of [eval] then a step of the loop rather than a call
-    from inside a continuation the loop never sees.  The unfolded call is
-    normalized on its own, and nothing else in [body] is. *)
 (* How many uses of the functions [members] [e] makes as values: inside a
    lambda, or named without being called.  A local fixpoint's body is not
    enclosed here: a machine of theirs may adopt it as an entry. *)
@@ -547,11 +550,23 @@ let specialize_traversal defs members (fd : Core.Recursion.Definition.extracted)
       if value_uses members spec < before then Some spec else None
     | None -> None
 
+(** [body], of a member of the recursive group [members] that is
+    loopified, with each call of a definition that is no fixpoint unfolded
+    where one of its arguments is a closure calling the group and the
+    unfolding takes such a call out of every closure: [bind (eval a) (fun x
+    => .. eval b ..)] is [match eval a with Some x => .. eval b .. | None =>
+    None], each call of [eval] then a step of the loop rather than a call
+    from inside a continuation the loop never sees.  In the body of a local
+    fixpoint its own functions count as the group's do: it is lowered as a
+    loop too, whose steps are its calls.  The unfolded call is normalized on
+    its own, and nothing else in [body] is. *)
 let unfold_continuations defs members body =
   let left = ref budget in
   (* [e], a call of a definition that is no fixpoint, unfolded where that
-     takes a call of [members] out of every closure. *)
-  let unfolded e =
+     takes a call of [members], or of the enclosing local fixpoints'
+     functions, those bound at the levels [locals], out of every closure. *)
+  let unfolded locals depth e =
+    let enclosed_uses = enclosed_uses ~local:(fun i -> List.mem (depth - i) locals) in
     match e with
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
       when !left > 0
@@ -567,7 +582,7 @@ let unfold_continuations defs members body =
       | _ -> None )
     | _ -> None
   in
-  let rec go e =
+  let rec go locals depth e =
     match e with
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
       when !left > 0
@@ -580,24 +595,27 @@ let unfold_continuations defs members body =
       match specialized with
       | Some e' ->
         decr left;
-        go e'
-      | None -> Base.Core_util.ast_map go e )
+        go locals depth e'
+      | None -> under locals depth e )
     | Core.Expr.Apply {callee = Core.Expr.Global _; _} -> (
-      match unfolded e with
-      | Some e' -> go e'
+      match unfolded locals depth e with
+      | Some e' -> go locals depth e'
       | None -> (
         (* A call unfolded inside an argument may be what kept this one's
            closure closed: in [bind r (fun a => bind s (fun b => .. eval ..))]
            the outer call takes [eval] out of every closure only once the
            inner one has. *)
         let left_before = !left in
-        let e = Base.Core_util.ast_map go e in
-        match if !left < left_before then unfolded e else None with
-        | Some e' -> go e'
+        let e = under locals depth e in
+        match if !left < left_before then unfolded locals depth e else None with
+        | Some e' -> go locals depth e'
         | None -> e ) )
-    | e -> Base.Core_util.ast_map go e
-  in
-  go body
+    | Core.Expr.Fixpoint g ->
+      let own = List.init (Core.Recursion.Group.length g) (fun i -> depth + i) in
+      under (own @ locals) depth e
+    | e -> under locals depth e
+  and under locals depth e = Base.Core_util.ast_map_lift (go locals) depth e in
+  go [] 0 body
 
 let structure struc =
   let defs = definitions struc in
@@ -632,6 +650,10 @@ let continuations struc =
     List.map
       (fun (lbl, se) ->
         match se with
+        | Core.Module.Structure_item.Declaration (Core.Decl.Value ({entity; body; _} as v))
+          when Base.Table.should_loopify entity && not (Base.Table.is_custom entity) ->
+          (* Its local fixpoints are lowered as loops. *)
+          (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Value {v with body = unfold_continuations defs [] body}))
         | Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds) ->
           let members = List.map (fun (fd : Core.Recursion.Definition.extracted) -> fd.entity) (Core.Nonempty.to_list fds) in
           let member (fd : Core.Recursion.Definition.extracted) =

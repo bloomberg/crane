@@ -10,6 +10,7 @@
 /// user-written copy is not methodified and compiles.
 
 #include "crane_fn.h"
+#include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <initializer_list>
@@ -102,15 +103,37 @@ public:
   }
 
   uint64_t length() const {
-    auto length0_impl = [](auto &_self_length0, const List<A> &l) -> uint64_t {
-      if (std::holds_alternative<Nil>(l.v())) {
-        return 0;
-      }
-      const auto &[_, l_] = std::get<Cons>(l.v());
-      return _self_length0(_self_length0, *l_) + 1;
+    const List<A> &l = *this;
+
+    // _stack holds the calls still to run and the work left after each.
+    struct _call {
+      const List<A> *l;
     };
-    const List<A> &l0 = *this;
-    return length0_impl(length0_impl, l0);
+
+    struct _after_length0 {};
+
+    using _frame = std::variant<_call, _after_length0>;
+    uint64_t _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{&l});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
+      if (std::holds_alternative<_call>(_popped)) {
+        const List<A> &l = *std::get<_call>(_popped).l;
+        _stack.pop_back();
+        if (std::holds_alternative<Nil>(l.v())) {
+          _result = 0;
+        } else {
+          const auto &[_, l_] = std::get<Cons>(l.v());
+          _stack.emplace_back(_after_length0{});
+          _stack.emplace_back(_call{l_.get()});
+        }
+      } else {
+        _stack.pop_back();
+        ++_result;
+      }
+    }
+    return _result;
   }
 };
 

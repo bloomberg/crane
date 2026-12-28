@@ -105,18 +105,37 @@ struct FixSharedPtrField {
       }
       const auto &[h, t] = std::get<Mycons>(this->v());
       const mylist &t_value = *t;
-      auto compute_impl =
-          [=, t_value = t_value](auto &_self_compute, uint64_t x) -> uint64_t {
+      auto compute = [=, t_value = t_value](uint64_t x) -> uint64_t {
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          uint64_t x;
+        };
+
+        struct _after_compute {};
+
+        using _frame = std::variant<_call, _after_compute>;
+        uint64_t _result{};
+        crane::small_vector<_frame> _stack;
+        _stack.emplace_back(_call{x});
+        while (!_stack.empty()) {
+          _frame &_popped = _stack.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            auto [x] = std::move(std::get<_call>(_popped));
+            _stack.pop_back();
             if (x == 0) {
-              return h + t_value.mylist_sum();
+              _result = h + t_value.mylist_sum();
+            } else {
+              uint64_t x_ = x - 1;
+              _stack.emplace_back(_after_compute{});
+              _stack.emplace_back(_call{x_});
             }
-            uint64_t x_ = x - 1;
-            return UINT64_C(1) + _self_compute(_self_compute, x_);
-          };
-      auto compute =
-          [=, compute_impl = std::move(compute_impl)](uint64_t x) -> uint64_t {
-            return compute_impl(compute_impl, x);
-          };
+          } else {
+            _stack.pop_back();
+            ++_result;
+          }
+        }
+        return _result;
+      };
       return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
           std::move(compute));
     }

@@ -1161,16 +1161,40 @@ struct StNestedFixMismatch {
     uint64_t rose_size() const {
       const auto &[_, ks] = std::get<RNode>(this->v());
       uint64_t _tmp3;
-      auto fold_right0_impl = [](auto &_self_fold_right0, uint64_t a1,
-                                 const List<rose> &l) -> uint64_t {
-        if (std::holds_alternative<List<rose>::Nil>(l.v())) {
-          return a1;
-        }
-        const auto &[b, l0] = std::get<List<rose>::Cons>(l.v());
-        return b.rose_size() + _self_fold_right0(_self_fold_right0, a1, *l0);
-      };
       auto fold_right0 = [&](uint64_t a1, const List<rose> &l) -> uint64_t {
-        return fold_right0_impl(fold_right0_impl, a1, l);
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          const List<rose> *l;
+        };
+
+        struct _after_fold_right0 {
+          uint64_t _tmp2;
+        };
+
+        using _frame = std::variant<_call, _after_fold_right0>;
+        uint64_t _result{};
+        crane::nested_stack<_frame> _stack;
+        _stack.emplace_back(_call{&l});
+        while (!_stack.empty()) {
+          _frame &_popped = _stack.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            const List<rose> &l = *std::get<_call>(_popped).l;
+            _stack.pop_back();
+            if (std::holds_alternative<List<rose>::Nil>(l.v())) {
+              _result = a1;
+            } else {
+              const auto &[b, l0] = std::get<List<rose>::Cons>(l.v());
+              _stack.emplace_back(_after_fold_right0{b.rose_size()});
+              _stack.emplace_back(_call{l0.get()});
+            }
+          } else {
+            auto [_tmp2_saved] =
+                std::move(std::get<_after_fold_right0>(_popped));
+            _stack.pop_back();
+            _result = _tmp2_saved + _result;
+          }
+        }
+        return _result;
       };
       _tmp3 = fold_right0(UINT64_C(0), *ks);
       return _tmp3 + 1;

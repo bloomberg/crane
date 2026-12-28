@@ -134,14 +134,14 @@ val lifted_resumes :
 (** [local_loop ~owner ~all_locals ~lifted ~member ~tparams ~name l]
     is the statement declaring the local fixpoint [name], the function
     [member] of a Core fixpoint of one member, generated in the body of the
-    definition [owner], a function's or a constant's initialiser where
+    definition [owner], a function's, a method's or a constant's initialiser where
     [all_locals], inside the helpers
     lifted for the fixpoints [lifted], as the loop of its ControlIR, where the
     recursion plan lowers it so and Loopify would: [l] its lambda, its body
     calling the fixpoint by [name] and its type parameters [tparams], with the
     loop as its body.  A tail loop is lowered so in any body; a machine with a
-    stack of frames in the body of a function or the initialiser of a
-    constant Loopify loopifies, as Loopify
+    stack of frames in the body of a function or method or the initialiser of
+    a constant Loopify loopifies, as Loopify
     lowers it ({!Loopify.local_frame_machine}), even where that function is a
     machine itself, whose transform takes the local machine as the closure it
     is.  The loop's lambda carries the outcome [Lowered].  [Error outcome]

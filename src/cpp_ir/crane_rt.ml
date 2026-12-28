@@ -24,6 +24,8 @@ let convert_children = "crane::convert_children"
 let convert_block_children = "crane::convert_block_children"
 let container_cast = "crane_container_cast"
 let small_vector = "crane::small_vector"
+
+let nested_stack = "crane::nested_stack"
 let lazy_ = "crane::lazy"
 let fn = "crane::fn"
 let fn_header = "fn.h"

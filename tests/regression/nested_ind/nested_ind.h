@@ -444,36 +444,80 @@ struct NestedInd {
       } else if (std::holds_alternative<Add>(this->v())) {
         const auto &[es] = std::get<Add>(this->v());
         List<expr> _tmp3;
-        auto aux_impl =
-            [&](auto &_self_aux, const List<expr> &l) -> List<expr> {
+        auto aux = [&](const List<expr> &l) -> List<expr> {
+          // _stack holds the calls still to run and the work left after each.
+          struct _call {
+            const List<expr> *l;
+          };
+
+          struct _after_aux {
+            expr _tmp2;
+          };
+
+          using _frame = std::variant<_call, _after_aux>;
+          List<expr> _result{};
+          crane::nested_stack<_frame> _stack;
+          _stack.emplace_back(_call{&l});
+          while (!_stack.empty()) {
+            _frame &_popped = _stack.back();
+            if (std::holds_alternative<_call>(_popped)) {
+              const List<expr> &l = *std::get<_call>(_popped).l;
+              _stack.pop_back();
               if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-                return List<expr>::nil();
+                _result = List<expr>::nil();
               } else {
                 const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-                return List<expr>::cons(e_.lit_map(f),
-                                        _self_aux(_self_aux, *rest));
+                _stack.emplace_back(_after_aux{e_.lit_map(f)});
+                _stack.emplace_back(_call{rest.get()});
               }
-            };
-        auto aux = [&](const List<expr> &l) -> List<expr> {
-          return aux_impl(aux_impl, l);
+            } else {
+              auto [_tmp2_saved] = std::move(std::get<_after_aux>(_popped));
+              _stack.pop_back();
+              _result =
+                  List<expr>::cons(std::move(_tmp2_saved), std::move(_result));
+            }
+          }
+          return _result;
         };
         _tmp3 = aux(*es);
         return expr::add(std::move(_tmp3));
       } else {
         const auto &[es] = std::get<Mul>(this->v());
         List<expr> _tmp6;
-        auto aux_impl =
-            [&](auto &_self_aux, const List<expr> &l) -> List<expr> {
+        auto aux = [&](const List<expr> &l) -> List<expr> {
+          // _stack holds the calls still to run and the work left after each.
+          struct _call {
+            const List<expr> *l;
+          };
+
+          struct _after_aux {
+            expr _tmp5;
+          };
+
+          using _frame = std::variant<_call, _after_aux>;
+          List<expr> _result{};
+          crane::nested_stack<_frame> _stack;
+          _stack.emplace_back(_call{&l});
+          while (!_stack.empty()) {
+            _frame &_popped = _stack.back();
+            if (std::holds_alternative<_call>(_popped)) {
+              const List<expr> &l = *std::get<_call>(_popped).l;
+              _stack.pop_back();
               if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-                return List<expr>::nil();
+                _result = List<expr>::nil();
               } else {
                 const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-                return List<expr>::cons(e_.lit_map(f),
-                                        _self_aux(_self_aux, *rest));
+                _stack.emplace_back(_after_aux{e_.lit_map(f)});
+                _stack.emplace_back(_call{rest.get()});
               }
-            };
-        auto aux = [&](const List<expr> &l) -> List<expr> {
-          return aux_impl(aux_impl, l);
+            } else {
+              auto [_tmp5_saved] = std::move(std::get<_after_aux>(_popped));
+              _stack.pop_back();
+              _result =
+                  List<expr>::cons(std::move(_tmp5_saved), std::move(_result));
+            }
+          }
+          return _result;
         };
         _tmp6 = aux(*es);
         return expr::mul(std::move(_tmp6));
@@ -486,30 +530,76 @@ struct NestedInd {
         return List<uint64_t>::cons(n, List<uint64_t>::nil());
       } else if (std::holds_alternative<Add>(this->v())) {
         const auto &[es] = std::get<Add>(this->v());
-        auto aux_impl =
-            [](auto &_self_aux, const List<expr> &l) -> List<uint64_t> {
-              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-                return List<uint64_t>::nil();
-              } else {
-                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-                return e_.literals().app(_self_aux(_self_aux, *rest));
-              }
-            };
-        const List<expr> &l0 = *es;
-        return aux_impl(aux_impl, l0);
+        const List<expr> &l = *es;
+
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          const List<expr> *l;
+        };
+
+        struct _after_aux {
+          List<uint64_t> _tmp2;
+        };
+
+        using _frame = std::variant<_call, _after_aux>;
+        List<uint64_t> _result{};
+        crane::nested_stack<_frame> _stack;
+        _stack.emplace_back(_call{&l});
+        while (!_stack.empty()) {
+          _frame &_popped = _stack.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            const List<expr> &l = *std::get<_call>(_popped).l;
+            _stack.pop_back();
+            if (std::holds_alternative<List<expr>::Nil>(l.v())) {
+              _result = List<uint64_t>::nil();
+            } else {
+              const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
+              _stack.emplace_back(_after_aux{e_.literals()});
+              _stack.emplace_back(_call{rest.get()});
+            }
+          } else {
+            auto [_tmp2_saved] = std::move(std::get<_after_aux>(_popped));
+            _stack.pop_back();
+            _result = _tmp2_saved.app(std::move(_result));
+          }
+        }
+        return _result;
       } else {
         const auto &[es] = std::get<Mul>(this->v());
-        auto aux_impl =
-            [](auto &_self_aux, const List<expr> &l) -> List<uint64_t> {
-              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-                return List<uint64_t>::nil();
-              } else {
-                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-                return e_.literals().app(_self_aux(_self_aux, *rest));
-              }
-            };
-        const List<expr> &l1 = *es;
-        return aux_impl(aux_impl, l1);
+        const List<expr> &l0 = *es;
+
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          const List<expr> *l;
+        };
+
+        struct _after_aux {
+          List<uint64_t> _tmp4;
+        };
+
+        using _frame = std::variant<_call, _after_aux>;
+        List<uint64_t> _result0{};
+        crane::nested_stack<_frame> _stack0;
+        _stack0.emplace_back(_call{&l0});
+        while (!_stack0.empty()) {
+          _frame &_popped = _stack0.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            const List<expr> &l0 = *std::get<_call>(_popped).l;
+            _stack0.pop_back();
+            if (std::holds_alternative<List<expr>::Nil>(l0.v())) {
+              _result0 = List<uint64_t>::nil();
+            } else {
+              const auto &[e_, rest] = std::get<List<expr>::Cons>(l0.v());
+              _stack0.emplace_back(_after_aux{e_.literals()});
+              _stack0.emplace_back(_call{rest.get()});
+            }
+          } else {
+            auto [_tmp4_saved] = std::move(std::get<_after_aux>(_popped));
+            _stack0.pop_back();
+            _result0 = _tmp4_saved.app(std::move(_result0));
+          }
+        }
+        return _result0;
       }
     }
 
@@ -519,32 +609,78 @@ struct NestedInd {
       } else if (std::holds_alternative<Add>(this->v())) {
         const auto &[es] = std::get<Add>(this->v());
         uint64_t _tmp3;
-        auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
-          if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-            return 0;
-          } else {
-            const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-            return std::max(e_.expr_depth(), _self_aux(_self_aux, *rest));
-          }
-        };
         auto aux = [&](const List<expr> &l) -> uint64_t {
-          return aux_impl(aux_impl, l);
+          // _stack holds the calls still to run and the work left after each.
+          struct _call {
+            const List<expr> *l;
+          };
+
+          struct _after_aux {
+            uint64_t _tmp2;
+          };
+
+          using _frame = std::variant<_call, _after_aux>;
+          uint64_t _result{};
+          crane::nested_stack<_frame> _stack;
+          _stack.emplace_back(_call{&l});
+          while (!_stack.empty()) {
+            _frame &_popped = _stack.back();
+            if (std::holds_alternative<_call>(_popped)) {
+              const List<expr> &l = *std::get<_call>(_popped).l;
+              _stack.pop_back();
+              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
+                _result = 0;
+              } else {
+                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
+                _stack.emplace_back(_after_aux{e_.expr_depth()});
+                _stack.emplace_back(_call{rest.get()});
+              }
+            } else {
+              auto [_tmp2_saved] = std::move(std::get<_after_aux>(_popped));
+              _stack.pop_back();
+              _result = std::max(_tmp2_saved, _result);
+            }
+          }
+          return _result;
         };
         _tmp3 = aux(*es);
         return _tmp3 + 1;
       } else {
         const auto &[es] = std::get<Mul>(this->v());
         uint64_t _tmp6;
-        auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
-          if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-            return 0;
-          } else {
-            const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-            return std::max(e_.expr_depth(), _self_aux(_self_aux, *rest));
-          }
-        };
         auto aux = [&](const List<expr> &l) -> uint64_t {
-          return aux_impl(aux_impl, l);
+          // _stack holds the calls still to run and the work left after each.
+          struct _call {
+            const List<expr> *l;
+          };
+
+          struct _after_aux {
+            uint64_t _tmp5;
+          };
+
+          using _frame = std::variant<_call, _after_aux>;
+          uint64_t _result{};
+          crane::nested_stack<_frame> _stack;
+          _stack.emplace_back(_call{&l});
+          while (!_stack.empty()) {
+            _frame &_popped = _stack.back();
+            if (std::holds_alternative<_call>(_popped)) {
+              const List<expr> &l = *std::get<_call>(_popped).l;
+              _stack.pop_back();
+              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
+                _result = 0;
+              } else {
+                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
+                _stack.emplace_back(_after_aux{e_.expr_depth()});
+                _stack.emplace_back(_call{rest.get()});
+              }
+            } else {
+              auto [_tmp5_saved] = std::move(std::get<_after_aux>(_popped));
+              _stack.pop_back();
+              _result = std::max(_tmp5_saved, _result);
+            }
+          }
+          return _result;
         };
         _tmp6 = aux(*es);
         return _tmp6 + 1;
@@ -557,32 +693,78 @@ struct NestedInd {
       } else if (std::holds_alternative<Add>(this->v())) {
         const auto &[es] = std::get<Add>(this->v());
         uint64_t _tmp3;
-        auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
-          if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-            return 0;
-          } else {
-            const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-            return e_.expr_size() + _self_aux(_self_aux, *rest);
-          }
-        };
         auto aux = [&](const List<expr> &l) -> uint64_t {
-          return aux_impl(aux_impl, l);
+          // _stack holds the calls still to run and the work left after each.
+          struct _call {
+            const List<expr> *l;
+          };
+
+          struct _after_aux {
+            uint64_t _tmp2;
+          };
+
+          using _frame = std::variant<_call, _after_aux>;
+          uint64_t _result{};
+          crane::nested_stack<_frame> _stack;
+          _stack.emplace_back(_call{&l});
+          while (!_stack.empty()) {
+            _frame &_popped = _stack.back();
+            if (std::holds_alternative<_call>(_popped)) {
+              const List<expr> &l = *std::get<_call>(_popped).l;
+              _stack.pop_back();
+              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
+                _result = 0;
+              } else {
+                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
+                _stack.emplace_back(_after_aux{e_.expr_size()});
+                _stack.emplace_back(_call{rest.get()});
+              }
+            } else {
+              auto [_tmp2_saved] = std::move(std::get<_after_aux>(_popped));
+              _stack.pop_back();
+              _result = _tmp2_saved + _result;
+            }
+          }
+          return _result;
         };
         _tmp3 = aux(*es);
         return _tmp3 + 1;
       } else {
         const auto &[es] = std::get<Mul>(this->v());
         uint64_t _tmp6;
-        auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
-          if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-            return 0;
-          } else {
-            const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-            return e_.expr_size() + _self_aux(_self_aux, *rest);
-          }
-        };
         auto aux = [&](const List<expr> &l) -> uint64_t {
-          return aux_impl(aux_impl, l);
+          // _stack holds the calls still to run and the work left after each.
+          struct _call {
+            const List<expr> *l;
+          };
+
+          struct _after_aux {
+            uint64_t _tmp5;
+          };
+
+          using _frame = std::variant<_call, _after_aux>;
+          uint64_t _result{};
+          crane::nested_stack<_frame> _stack;
+          _stack.emplace_back(_call{&l});
+          while (!_stack.empty()) {
+            _frame &_popped = _stack.back();
+            if (std::holds_alternative<_call>(_popped)) {
+              const List<expr> &l = *std::get<_call>(_popped).l;
+              _stack.pop_back();
+              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
+                _result = 0;
+              } else {
+                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
+                _stack.emplace_back(_after_aux{e_.expr_size()});
+                _stack.emplace_back(_call{rest.get()});
+              }
+            } else {
+              auto [_tmp5_saved] = std::move(std::get<_after_aux>(_popped));
+              _stack.pop_back();
+              _result = _tmp5_saved + _result;
+            }
+          }
+          return _result;
         };
         _tmp6 = aux(*es);
         return _tmp6 + 1;
@@ -595,30 +777,76 @@ struct NestedInd {
         return n;
       } else if (std::holds_alternative<Add>(this->v())) {
         const auto &[es] = std::get<Add>(this->v());
-        auto sum_all_impl =
-            [](auto &_self_sum_all, const List<expr> &l) -> uint64_t {
-              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-                return 0;
-              } else {
-                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-                return e_.eval() + _self_sum_all(_self_sum_all, *rest);
-              }
-            };
-        const List<expr> &l0 = *es;
-        return sum_all_impl(sum_all_impl, l0);
+        const List<expr> &l = *es;
+
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          const List<expr> *l;
+        };
+
+        struct _after_sum_all {
+          uint64_t _tmp2;
+        };
+
+        using _frame = std::variant<_call, _after_sum_all>;
+        uint64_t _result{};
+        crane::nested_stack<_frame> _stack;
+        _stack.emplace_back(_call{&l});
+        while (!_stack.empty()) {
+          _frame &_popped = _stack.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            const List<expr> &l = *std::get<_call>(_popped).l;
+            _stack.pop_back();
+            if (std::holds_alternative<List<expr>::Nil>(l.v())) {
+              _result = 0;
+            } else {
+              const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
+              _stack.emplace_back(_after_sum_all{e_.eval()});
+              _stack.emplace_back(_call{rest.get()});
+            }
+          } else {
+            auto [_tmp2_saved] = std::move(std::get<_after_sum_all>(_popped));
+            _stack.pop_back();
+            _result = _tmp2_saved + _result;
+          }
+        }
+        return _result;
       } else {
         const auto &[es] = std::get<Mul>(this->v());
-        auto prod_all_impl =
-            [](auto &_self_prod_all, const List<expr> &l) -> uint64_t {
-              if (std::holds_alternative<List<expr>::Nil>(l.v())) {
-                return 1;
-              } else {
-                const auto &[e_, rest] = std::get<List<expr>::Cons>(l.v());
-                return e_.eval() * _self_prod_all(_self_prod_all, *rest);
-              }
-            };
-        const List<expr> &l1 = *es;
-        return prod_all_impl(prod_all_impl, l1);
+        const List<expr> &l0 = *es;
+
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          const List<expr> *l;
+        };
+
+        struct _after_prod_all {
+          uint64_t _tmp4;
+        };
+
+        using _frame = std::variant<_call, _after_prod_all>;
+        uint64_t _result0{};
+        crane::nested_stack<_frame> _stack0;
+        _stack0.emplace_back(_call{&l0});
+        while (!_stack0.empty()) {
+          _frame &_popped = _stack0.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            const List<expr> &l0 = *std::get<_call>(_popped).l;
+            _stack0.pop_back();
+            if (std::holds_alternative<List<expr>::Nil>(l0.v())) {
+              _result0 = 1;
+            } else {
+              const auto &[e_, rest] = std::get<List<expr>::Cons>(l0.v());
+              _stack0.emplace_back(_after_prod_all{e_.eval()});
+              _stack0.emplace_back(_call{rest.get()});
+            }
+          } else {
+            auto [_tmp4_saved] = std::move(std::get<_after_prod_all>(_popped));
+            _stack0.pop_back();
+            _result0 = _tmp4_saved * _result0;
+          }
+        }
+        return _result0;
       }
     }
 

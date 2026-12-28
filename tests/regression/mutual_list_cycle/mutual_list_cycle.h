@@ -237,17 +237,39 @@ inline Tree Tree::leaf(List<Branch> a0) {
 inline Nat Tree::tree_size() const {
   const auto &[bs] = std::get<Tree::Leaf>(this->v());
   Nat _tmp3;
-  auto branches_size_impl =
-      [](auto &_self_branches_size, const List<Branch> &l) -> Nat {
-        if (std::holds_alternative<List<Branch>::Nil>(l.v())) {
-          return Nat::o();
-        }
-        const auto &[b, rest] = std::get<List<Branch>::Cons>(l.v());
-        return b.branch_size().add(
-            _self_branches_size(_self_branches_size, *rest));
-      };
   auto branches_size = [&](const List<Branch> &l) -> Nat {
-    return branches_size_impl(branches_size_impl, l);
+    // _stack holds the calls still to run and the work left after each.
+    struct _call {
+      const List<Branch> *l;
+    };
+
+    struct _after_branches_size {
+      Nat _tmp2;
+    };
+
+    using _frame = std::variant<_call, _after_branches_size>;
+    Nat _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{&l});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
+      if (std::holds_alternative<_call>(_popped)) {
+        const List<Branch> &l = *std::get<_call>(_popped).l;
+        _stack.pop_back();
+        if (std::holds_alternative<List<Branch>::Nil>(l.v())) {
+          _result = Nat::o();
+        } else {
+          const auto &[b, rest] = std::get<List<Branch>::Cons>(l.v());
+          _stack.emplace_back(_after_branches_size{b.branch_size()});
+          _stack.emplace_back(_call{rest.get()});
+        }
+      } else {
+        auto [_tmp2_saved] = std::move(std::get<_after_branches_size>(_popped));
+        _stack.pop_back();
+        _result = _tmp2_saved.add(std::move(_result));
+      }
+    }
+    return _result;
   };
   _tmp3 = branches_size(*bs);
   return Nat::s(std::move(_tmp3));

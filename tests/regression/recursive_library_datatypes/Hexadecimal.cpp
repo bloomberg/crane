@@ -496,18 +496,37 @@ Uint Uint::revapp(Uint d_) const {
 }
 
 std::pair<Uint, uint64_t> Uint::nztail() const {
-  auto aux_impl =
-      [](auto &_self_aux, const Uint &d_rev) -> std::pair<Uint, uint64_t> {
+  auto aux = [&](const Uint &d_rev) -> std::pair<Uint, uint64_t> {
+    // _stack holds the calls still to run and the work left after each.
+    struct _call {
+      const Uint *d_rev;
+    };
+
+    struct _after_aux {};
+
+    using _frame = std::variant<_call, _after_aux>;
+    std::pair<Uint, uint64_t> _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{&d_rev});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
+      if (std::holds_alternative<_call>(_popped)) {
+        const Uint &d_rev = *std::get<_call>(_popped).d_rev;
+        _stack.pop_back();
         if (std::holds_alternative<Uint::D0>(d_rev.v())) {
           const auto &[d_rev0] = std::get<Uint::D0>(d_rev.v());
-          auto [r, n] = _self_aux(_self_aux, *d_rev0);
-          return std::make_pair(std::move(r), n + 1);
+          _stack.emplace_back(_after_aux{});
+          _stack.emplace_back(_call{d_rev0.get()});
         } else {
-          return std::make_pair(d_rev, UINT64_C(0));
+          _result = std::make_pair(d_rev, UINT64_C(0));
         }
-      };
-  auto aux = [&](const Uint &d_rev) -> std::pair<Uint, uint64_t> {
-    return aux_impl(aux_impl, d_rev);
+      } else {
+        _stack.pop_back();
+        auto [r, n] = std::move(_result);
+        _result = std::make_pair(std::move(r), n + 1);
+      }
+    }
+    return _result;
   };
   auto [r, n] = aux(this->rev());
   return std::make_pair(r.rev(), n);

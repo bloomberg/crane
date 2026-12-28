@@ -35,8 +35,8 @@ let body_generation_counts () =
 
     [owner] is the declaration the body belongs to, which
     [CRANE_TRACE_PIPELINE] reports with the phase.  [all_locals] says the body
-    is a function's, generated as one, or a constant's initialiser, rather
-    than a member's (see [body_all_locals] in {!Lowering_state}).
+    is a function's, generated as one or as a method, or a constant's
+    initialiser, rather than an instance's member's (see [body_all_locals] in {!Lowering_state}).
     [suspended_tail] are the local fixpoint groups in the tail of a body
     suspended whole (see [suspended_tail] in {!Lowering_state}). *)
 let begin_body cx ~owner ?(all_locals = false) ?(suspended_tail = []) () =

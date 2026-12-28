@@ -99,6 +99,8 @@ val container_cast : string
 
 val small_vector : string  (** [crane::small_vector<T>] *)
 
+val nested_stack : string  (** [crane::nested_stack<T>] *)
+
 val lazy_ : string  (** [crane::lazy<T>] *)
 
 val fn : string

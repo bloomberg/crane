@@ -204,9 +204,10 @@ type input = {
      ({!Core.Binder}).  [None] outside a body, where {!with_region} plans
      no representation or positions. *)
   body_owner : GlobRef.t option;
-  (** Whether that body is a function's, generated as one, or a constant's
-     initialiser, rather than a member's: Loopify lowers every local
-     fixpoint of those, and only the tail loops of others. *)
+  (** Whether that body is a function's, generated as one or as a method, or
+     a constant's initialiser, rather than an instance's member's: Loopify
+     lowers every local fixpoint of those, and only the tail loops of
+     others. *)
   body_all_locals : bool;
   (** The local fixpoint groups, by occurrence, standing in the tail of that
      body where it is suspended whole ({!Core_plan.Closures.suspended_tail}):

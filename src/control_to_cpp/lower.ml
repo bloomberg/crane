@@ -629,13 +629,14 @@ let machine ~unit r =
 
 (* Whether Loopify lowers every local fixpoint in the body of the
    definition [r], machines included, [all_locals] saying whether that body
-   is a function's or a constant's initialiser: a function it loopifies,
+   is a function's, a method's or a constant's initialiser: a function it
+   loopifies,
    with its loop ({!Loopify.after_tail_loop}) or, where none is made, alone
    ({!lower_locals}), or a constant it loopifies, whose initialiser runs
    its local fixpoints as a function's body does; not a helper lifted out
-   of another definition.  Of any other body, a member's, it lowers the
-   local tail loops alone. *)
-let lowers_local_machines ~all_locals r = all_locals && Base.Table.should_loopify r && not (Option.has_some (Base.Lifted.of_ref r))
+   of another definition.  Of any other body, an instance's member's, it
+   lowers the local tail loops alone. *)
+let lowers_local_machines ~all_locals r = all_locals && loopified r && not (Option.has_some (Base.Lifted.of_ref r))
 
 (* Whether the machine of the definition [r] may adopt a local fixpoint: a
    method's adopts none ({!Loopify.transform_method_own}). *)
@@ -744,7 +745,14 @@ let local_loop ~unit ~owner ~all_locals ~lifted ~member ~tparams ~name (lam : la
             (Tail.transform_tail ~unit ~jumped ~moves ~varying ~parts ~modes tparams (jump continues) params ret_ty
                exposed)
         | Frames ->
-          Loopify.local_frame_machine ~unit ~member ~name ~binders:(Analysis.lambda_binders lam) ~varying ~parts ~modes
+          let nested =
+            Option.cata
+              (fun r ->
+                List.exists (Core.Occurrence.equal (fst member))
+                  (Core_plan.Recursion.adoptable_in (Unit_plan.Context.recursion unit) r))
+              false owner
+          in
+          Loopify.local_frame_machine ~unit ~nested ~member ~name ~binders:(Analysis.lambda_binders lam) ~varying ~parts ~modes
             ~tparams (jump continues) params ret_ty exposed
       in
       match body () with

@@ -5,7 +5,7 @@ let acquire_fence = "std::atomic_thread_fence(std::memory_order_acquire);"
 
 (* The header an external type, spelled [name], is declared in. *)
 let of_external name =
-  if String.equal name Cpp_ir.Crane_rt.small_vector then Some Base.Table.small_vector_header
+  if String.equal name Cpp_ir.Crane_rt.small_vector || String.equal name Cpp_ir.Crane_rt.nested_stack then Some Base.Table.small_vector_header
   else if String.equal name Cpp_ir.Crane_rt.itree then Some Base.Table.itree_header
   else if String.equal name Cpp_ir.Crane_rt.field then Some (Base.Table.Runtime Cpp_ir.Crane_rt.field_header)
   else if String.equal name (Unit_plan.Cpp_state.std_namespace () ^ "::optional") then Some (Base.Table.Standard "optional")

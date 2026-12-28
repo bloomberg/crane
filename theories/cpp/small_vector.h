@@ -108,4 +108,13 @@ private:
   alignas(T) unsigned char inline_storage_[N == 0 ? 1 : N * sizeof(T)];
 };
 
+// The frame stack of a loop whose body calls the function the loop is in: a
+// tree walk looping over each node's children.  Every level of that native
+// recursion holds one, so it keeps only a few elements inline, for the short
+// lists that are most of them, rather than 32 at each level of the tree.
+inline constexpr std::size_t nested_inline_bytes = 128;
+
+template <typename T>
+using nested_stack = small_vector<T, (sizeof(T) * 4 <= nested_inline_bytes ? 4 : nested_inline_bytes / sizeof(T))>;
+
 } // namespace crane

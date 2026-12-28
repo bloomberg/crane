@@ -182,15 +182,40 @@ struct NestedInductiveNoDrain {
     uint64_t tsum() const {
       const auto &[x, l] = std::get<Node>(this->v());
       uint64_t _tmp3;
-      auto go0_impl = [](auto &_self_go0, const lst<tree> &m) -> uint64_t {
-        if (std::holds_alternative<lst<tree>::Nil>(m.v())) {
-          return 0;
+      auto go0 = [&](const lst<tree> &m) -> uint64_t {
+        // _stack holds the calls still to run and the work left after each.
+        struct _call {
+          const lst<tree> *m;
+        };
+
+        struct _after_go0 {
+          uint64_t _tmp2;
+        };
+
+        using _frame = std::variant<_call, _after_go0>;
+        uint64_t _result{};
+        crane::nested_stack<_frame> _stack;
+        _stack.emplace_back(_call{&m});
+        while (!_stack.empty()) {
+          _frame &_popped = _stack.back();
+          if (std::holds_alternative<_call>(_popped)) {
+            const lst<tree> &m = *std::get<_call>(_popped).m;
+            _stack.pop_back();
+            if (std::holds_alternative<lst<tree>::Nil>(m.v())) {
+              _result = 0;
+            } else {
+              const auto &[u, r] = std::get<lst<tree>::Cons>(m.v());
+              _stack.emplace_back(_after_go0{u.tsum()});
+              _stack.emplace_back(_call{r.get()});
+            }
+          } else {
+            auto [_tmp2_saved] = std::move(std::get<_after_go0>(_popped));
+            _stack.pop_back();
+            _result = _tmp2_saved + _result;
+          }
         }
-        const auto &[u, r] = std::get<lst<tree>::Cons>(m.v());
-        return u.tsum() + _self_go0(_self_go0, *r);
+        return _result;
       };
-      auto go0 =
-          [&](const lst<tree> &m) -> uint64_t { return go0_impl(go0_impl, m); };
       _tmp3 = go0(*l);
       return x + _tmp3;
     }

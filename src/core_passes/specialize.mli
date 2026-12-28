@@ -49,8 +49,10 @@ val structure : Core.Program.extracted -> Core.Program.extracted
     group and the unfolding takes such a call out of every closure: [bind
     (eval a) (fun x => .. eval b ..)] becomes a match on [eval a], so that
     each call of [eval] is a step of its loop rather than a call from a
-    continuation the loop never runs.  The unfolded call is normalized on
-    its own.  A pass of its own, after {!Knot}, which ties the knot of a
+    continuation the loop never runs.  In the body of a local fixpoint of
+    any definition that is loopified, a call of the fixpoint's own functions
+    is taken out of closures alike.  The unfolded call is normalized on its
+    own.  A pass of its own, after {!Knot}, which ties the knot of a
     well-founded recursion -- a closure passed to a functional -- its own
     way, into the functional's body with each call of the closure a call of
     the function. *)

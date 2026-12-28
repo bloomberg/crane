@@ -186,7 +186,7 @@ val lower_local_tail_loops :
 val lower_function_locals :
   unit:Unit_plan.Context.t -> tparams:(param_kind * Id.t) list -> (Id.t * ty) list -> stmt list -> stmt list
 
-(** [local_frame_machine ~member ~name ~binders ~varying ~parts ~modes ~tparams
+(** [local_frame_machine ~nested ~member ~name ~binders ~varying ~parts ~modes ~tparams
     check params ret_ty body] is the body of the machine with a stack of
     frames of the local fixpoint [name], the function [member] of a Core
     fixpoint, its body [body] over its parameters [params], passed as
@@ -194,6 +194,8 @@ val lower_function_locals :
     calls exposed: [check] recognises
     the calls entering it, its frames save the parameters [varying], and
     hold by pointer those [parts] marks.
+    [nested] says the fixpoint calls the function it is in, whose every
+    level then holds a stack ({!Frame.make_loop_and_return}).
     The local fixpoints in it are lowered after it, as Loopify
     lowers them.  [None] where the machine leaves a call behind.  Under
     [CRANE_CHECK_IR] the calls entering it must be its loop's [Continue]s.
@@ -201,6 +203,7 @@ val lower_function_locals :
     declines. *)
 val local_frame_machine :
   unit:Unit_plan.Context.t ->
+  nested:bool ->
   member:Core.Occurrence.t * int ->
   name:Id.t ->
   binders:(Id.t * Core.Binder.t) list ->

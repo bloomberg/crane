@@ -2143,8 +2143,12 @@ let frame_scrutinee : scrutinee =
                        first, [_result], is what the function returns
     @param init_push   The initial stack-push statement
     @param branches    One [branch] per frame type, in dispatch order
+    @param nested      Whether what a frame runs may call the function the
+                       loop is in again, which then holds a stack of its own
+                       at each level of that recursion: one keeping little of
+                       it inline ([crane::nested_stack])
     @return Complete statement list for the loopified function body *)
-let make_loop_and_return struct_defs results init_push branches =
+let make_loop_and_return ~nested struct_defs results init_push branches =
   let slots =
     List.fold_left
       (fun acc (id, ty) -> if List.mem_assoc id acc then acc else acc @ [(id, ty)])
@@ -2160,7 +2164,7 @@ let make_loop_and_return struct_defs results init_push branches =
      so that allocation is a third of all allocations in a comparison-heavy
      workload. *)
   let vector_ty =
-    External (Cpp_ir.Crane_rt.small_vector, [frame_ty])
+    External ((if nested then Cpp_ir.Crane_rt.nested_stack else Cpp_ir.Crane_rt.small_vector), [frame_ty])
   in
   let stack_id = id_stack in
   let stack_decl = Declare (stack_id, vector_ty, None) in
@@ -2372,7 +2376,7 @@ let fix_handler_bindings field_names cf_ps handler =
    scope: as the local is declared, its declaration its only record. *)
 let capture_mode ty = Cpp_ir.Param_mode.spelled ty
 
-let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?entered_by
+let transform_nontail ?(fn_name : string option) ?loop ?(nested = false) ~unit ~varying ?adopted ?entered_by
     ?(entered = fun ~resumes:_ _ -> ()) ?(outer_env = []) ?(binders = []) ?(entered_pointers = fun _ -> false) ~parts
     ~modes check tparams params ret_ty body =
   (* An adopted body becomes a second entry point of this machine rather than
@@ -2834,7 +2838,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
       frames
   in
   let machine =
-    make_loop_and_return struct_defs ctx.results init_push
+    make_loop_and_return ~nested struct_defs ctx.results init_push
       (enter_branches @ call_branches)
     |> unmove_invariant_params (Id.Set.diff invariant_params final_movable)
   in
