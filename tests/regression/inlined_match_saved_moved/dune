@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets inlined_match_saved_moved.cpp inlined_match_saved_moved.h)
+ (deps InlinedMatchSavedMoved.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inlined_match_saved_moved.cpp inlined_match_saved_moved.h)))
+(rule
+ (targets inlined_match_saved_moved.t.exe)
+ (deps inlined_match_saved_moved.t.cpp inlined_match_saved_moved.cpp inlined_match_saved_moved.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inlined_match_saved_moved.t.exe inlined_match_saved_moved.t.cpp inlined_match_saved_moved.cpp)))
+(rule
+ (alias runtest)
+ (deps inlined_match_saved_moved.t.exe)
+ (action (run ./inlined_match_saved_moved.t.exe)))
+(rule
+ (alias runtest)
+ (deps InlinedMatchSavedMoved.vo)
+ (action (progn)))

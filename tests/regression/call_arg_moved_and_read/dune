@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets call_arg_moved_and_read.cpp call_arg_moved_and_read.h)
+ (deps CallArgMovedAndRead.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} call_arg_moved_and_read.cpp call_arg_moved_and_read.h)))
+(rule
+ (targets call_arg_moved_and_read.t.exe)
+ (deps call_arg_moved_and_read.t.cpp call_arg_moved_and_read.cpp call_arg_moved_and_read.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} call_arg_moved_and_read.t.exe call_arg_moved_and_read.t.cpp call_arg_moved_and_read.cpp)))
+(rule
+ (alias runtest)
+ (deps call_arg_moved_and_read.t.exe)
+ (action (run ./call_arg_moved_and_read.t.exe)))
+(rule
+ (alias runtest)
+ (deps CallArgMovedAndRead.vo)
+ (action (progn)))

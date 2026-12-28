@@ -87,6 +87,11 @@ val lower : methods:(Names.GlobRef.t -> bool) -> Core_plan.Recursion.t -> Core_p
 (** The loop [l] in [t], if it is lowered: a [Control_ir.Term.Loop]. *)
 val loop : t -> Control_ir.Loop.t -> Control_ir.Term.t option
 
+(** The occurrences of the global uses and variable reads in the Core terms
+    [t] holds, which the code made of [t] keeps: of a call among them, one
+    left a call. *)
+val held_occurrences : Control_ir.Term.t -> Core.Occurrence.t list
+
 (** The {!Control_ir.Term.continues} of [t] the code made of it keeps no call of: those
     made of an occurrence no other [Continue] shares, nor any Core term [t]
     holds -- what it returns, binds, matches on, or passes a turn or a cell.

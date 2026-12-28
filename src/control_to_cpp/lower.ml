@@ -107,9 +107,27 @@ let derived_passed ~unit l =
    ({!Frame}'s [rebuilt_binders]).  Of those, what follows passes on
    to a call entering the machine those it may keep as pointers: Loopify
    keeps one so where the entry takes the parameter by pointer, which
-   {!Frame_storage} decides from the C++ parameters, after the plan. *)
-let resumes_of ~unit ?entry_captures ~origin ~depth ~available ~parameters:(first, (l : Control_ir.Term.loop)) () :
-    Ownership_ir.Region.resumes =
+   {!Frame_storage} decides from the C++ parameters, after the plan.
+   A point resumes after those of its calls the machine takes, as its
+   ControlIR has it ([machine], the loop of the parameters unless that is
+   an entry of another's): one held in a Core term there -- in a match a
+   let binds that is run in a lambda, say -- stays an ordinary call, for
+   which no frame is saved, and what follows it reads each binder where it
+   was bound. *)
+let resumes_of ~unit ?entry_captures ?machine ~origin ~depth ~available
+    ~parameters:(first, (l : Control_ir.Term.loop)) () : Ownership_ir.Region.resumes =
+  let taken =
+    let body = (Option.default l machine).body in
+    let left = Core_to_control.Lower_control.held_occurrences body and entries = Control_ir.Term.entries body in
+    fun (c : Core_plan.Recursion.call) ->
+      match c.target with
+      | Entering o ->
+        List.exists
+          (fun (e : Control_ir.Term.loop) ->
+            match e.loop with Member (o', _) -> Core.Occurrence.equal o o' | Function _ -> false)
+          entries
+      | Function _ | Member _ -> not (List.exists (Core.Occurrence.equal c.occurrence) left)
+  in
   let rebuilt (p : Core_plan.Recursion.resume) =
     List.fold_left
       (fun rebuilt (c : Core_plan.Recursion.recomputable) ->
@@ -127,11 +145,17 @@ let resumes_of ~unit ?entry_captures ~origin ~depth ~available ~parameters:(firs
       (fun b ->
         match (Core_plan.Recursion.resumes_binding (Unit_plan.Context.recursion unit)) b with
         | [p] ->
+          let calls =
+            List.filter_map
+              (fun (c : Core_plan.Recursion.call) ->
+                if taken c then Some c.occurrence else None)
+              p.after
+          in
           let kept = List.filter (fun b -> not (available b)) p.live in
           let rebuilt = rebuilt p in
           let held = List.filter (fun b -> not (List.exists (Core.Binder.equal b) rebuilt)) kept in
           Some
-            { calls = List.map (fun (c : Core_plan.Recursion.call) -> c.occurrence) p.after;
+            { calls;
               kept;
               held;
               passed =
@@ -645,8 +669,9 @@ let local_resumes ~unit ~owner ~all_locals ~lifted ~member ~depth ~arity =
   (* The machine of the function [owner] adopting the fixpoint as its
      entry re-enters it with every parameter it takes, its captures among
      them: a frame of the entry's keeps whatever what follows reads. *)
+  let machine = Option.bind owner (function_machine ~unit) in
   let adopted =
-    match Option.bind owner (function_machine ~unit) with
+    match machine with
     | Some l ->
       List.find_opt
         (fun (e : Control_ir.Term.loop) -> Control_ir.Loop.equal e.loop (Member (fst member, snd member)))
@@ -669,7 +694,7 @@ let local_resumes ~unit ~owner ~all_locals ~lifted ~member ~depth ~arity =
   match (owner, adopted, own) with
   | Some origin, Some entered, _ ->
     Some
-      ( resumes_of ~unit ~entry_captures:(arity + 1) ~origin ~depth ~available:(fun _ -> false)
+      ( resumes_of ~unit ~entry_captures:(arity + 1) ?machine ~origin ~depth ~available:(fun _ -> false)
           ~parameters:(depth - arity, entered) (),
         true )
   | Some origin, None, Some certain -> (
