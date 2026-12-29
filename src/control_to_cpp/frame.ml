@@ -484,6 +484,100 @@ and rewrite_exprs_stmt f s =
 and rewrite_exprs_expr f e =
   f (map_expr (rewrite_exprs_expr f) (rewrite_exprs_stmt f) Fun.id e)
 
+(** Remove scalar fields whose values are never observed by their handler.
+    Revisit the remaining fields after each removal: an entry argument can
+    be the last use of a value restored by another frame. *)
+let trim_unused_scalar_fields entries frames =
+  let scalar ty =
+    match Base.Type_util.unqualify_ty ty with
+    | Entity_application (r, _, _) -> Base.Table.is_enum_inductive r
+    | _ -> false
+  in
+  let rec disposable e =
+    match Cpp_ir.Typed.head e with
+    | Local _ | Enum_value _ | Literal _ -> true
+    | Move e -> disposable e
+    | _ -> false
+  in
+  let remove_at index = List.filteri (fun i _ -> i <> index) in
+  let rewrite_transfers target index entries frames =
+    let exception Observable in
+    let check_type ty =
+      let opaque = function
+        | Type_of _ | Foreign _ | Entity_application (_, _, _ :: _) -> true
+        | _ -> false
+      in
+      if Cpp_ir.Children.exists_type opaque ty then raise_notrace Observable;
+      ty
+    in
+    let rec rewrite_expr (e : expr) =
+      match e with
+      | Local_aggregate a when Id.equal a.struct_ target ->
+        (match List.nth_opt a.values index with
+         | Some arg when disposable arg ->
+           map_expr rewrite_expr rewrite_stmt check_type
+             (Local_aggregate {a with values = remove_at index a.values})
+         | _ -> raise_notrace Observable)
+      | Foreign_text _ | Lambda _ -> raise_notrace Observable
+      | e -> map_expr rewrite_expr rewrite_stmt check_type e
+    and rewrite_stmt (s : stmt) =
+      match s with
+      | Foreign_text _ | Foreign_block _ -> raise_notrace Observable
+      | s -> map_stmt rewrite_expr rewrite_stmt check_type s
+    in
+    let checked = List.map rewrite_stmt in
+    try
+      Some (List.map (fun (e : Entry_emission.t) -> {e with body = checked e.body}) entries,
+            List.map (fun (f : Call_frame_info.t) -> {f with handler = checked f.handler}) frames)
+    with Observable -> None
+  in
+  let replace index replacement = List.mapi (fun i value -> if i = index then replacement value else value) in
+  let rec trim entries frames =
+    let entry =
+      List.find_map (fun (i, (e : Entry_emission.t)) ->
+        List.find_map (fun (index, (p : Frame_param.t)) ->
+          if p.pointer_safe || Option.has_some (Cpp_ir.Param_mode.view p.mode) || not (scalar p.ty)
+             || List.exists (Id.equal p.name) (free_vars_body e.body)
+          then None
+          else Option.map (fun (es, fs) ->
+            (replace i (fun (e : Entry_emission.t) -> {e with params = remove_at index e.params}) es, fs))
+            (rewrite_transfers e.id index entries frames))
+          (List.mapi (fun j p -> (j, p)) e.params))
+        (List.mapi (fun i e -> (i, e)) entries)
+    in
+    match entry with
+    | Some (entries, frames) -> trim entries frames
+    | None ->
+      let capture =
+        List.find_map (fun (i, (f : Call_frame_info.t)) ->
+          List.find_map (fun (index, (slot : Saved_slot.t)) ->
+            if not (scalar slot.ty) || List.nth_opt f.pointers index <> Some false then None
+            else
+              let restores = function
+                | Bind_variable (local, (Declare _ | Declare_deduced _), e) when Id.equal local slot.local ->
+                  (match Cpp_ir.Typed.head e with
+                   | Access (Dot, Local base, field) -> Id.equal base id_f && Id.equal field slot.field
+                   | _ -> false)
+                | _ -> false
+              in
+              let remaining = List.filter (fun stmt -> not (restores stmt)) f.handler in
+              if List.length remaining <> List.length f.handler - 1
+                 || List.exists (Id.equal slot.local) (free_vars_body remaining)
+              then None
+              else Option.map (fun (es, fs) ->
+                (es, replace i (fun (f : Call_frame_info.t) ->
+                  {f with slots = remove_at index f.slots; pointers = remove_at index f.pointers;
+                          handler = List.filter (fun stmt -> not (restores stmt)) f.handler}) fs))
+                (rewrite_transfers (Id.of_string f.name) index entries frames))
+            (List.mapi (fun j s -> (j, s)) f.slots))
+          (List.mapi (fun i f -> (i, f)) frames)
+      in
+      match capture with
+      | Some (entries, frames) -> trim entries frames
+      | None -> (entries, frames)
+  in
+  trim entries frames
+
 (** Merge continuations with no captures that perform the same unary
     operation on the same result.  The unpacked answer may have a
     different local name at each resumption. *)
@@ -2736,17 +2830,18 @@ let transform_nontail ?(fn_name : string option) ?loop ?(nested = false) ~unit ~
     List.map (fun ee -> {ee with Entry_emission.body = rename_resumptions ee.Entry_emission.body})
       adopted_emission
   in
+  (* One emission per entry point, in {!entries} order. *)
+  let emissions =
+    entry_emission ~pointer_safe:pointer_safe_varying own_entry rewritten_body
+    :: adopted_emission
+  in
+  let emissions, frames = trim_unused_scalar_fields emissions frames in
   (* Which slots each frame keeps as pointers is the recursion plan's
      ({!Call_frame_info.pointers}). *)
   let frame_ps_map =
     List.filter_map
       (fun cf -> if List.exists Fun.id cf.Call_frame_info.pointers then Some (cf.name, cf.pointers) else None)
       frames
-  in
-  (* One emission per entry point, in {!entries} order. *)
-  let emissions =
-    entry_emission ~pointer_safe:pointer_safe_varying own_entry rewritten_body
-    :: adopted_emission
   in
   let ee_name ee = Id.to_string ee.Entry_emission.id in
   let all_frame_ps =

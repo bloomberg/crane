@@ -158,16 +158,15 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  crane::obj eval(Ty _x) const;
+  crane::obj eval(Ty) const;
 };
 
-inline crane::obj Expr::eval(Ty _x) const {
+inline crane::obj Expr::eval(Ty) const {
   const Expr *_self = this;
 
   // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Expr *_self;
-    Ty _x;
   };
 
   struct _after_first_eval {
@@ -187,7 +186,6 @@ inline crane::obj Expr::eval(Ty _x) const {
   };
 
   struct _after_first_eval_in_EIf {
-    Ty t0;
     const Expr *th;
     const Expr *el;
   };
@@ -197,11 +195,11 @@ inline crane::obj Expr::eval(Ty _x) const {
       _after_second_eval_in_EEq, _after_first_eval_in_EIf>;
   crane::obj _result{};
   crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{_self, _x});
+  _stack.emplace_back(_call{_self});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [_self, _x] = std::move(std::get<_call>(_popped));
+      auto [_self] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
       if (std::holds_alternative<Expr::ENat>(_self->v())) {
         const auto &[n] = std::get<Expr::ENat>(_self->v());
@@ -212,22 +210,22 @@ inline crane::obj Expr::eval(Ty _x) const {
       } else if (std::holds_alternative<Expr::EAdd>(_self->v())) {
         const auto &[a, b] = std::get<Expr::EAdd>(_self->v());
         _stack.emplace_back(_after_first_eval{b.get()});
-        _stack.emplace_back(_call{a.get(), Ty::TNAT});
+        _stack.emplace_back(_call{a.get()});
       } else if (std::holds_alternative<Expr::EEq>(_self->v())) {
         const auto &[a, b] = std::get<Expr::EEq>(_self->v());
         _stack.emplace_back(_after_first_eval_in_EEq{b.get()});
-        _stack.emplace_back(_call{a.get(), Ty::TNAT});
+        _stack.emplace_back(_call{a.get()});
       } else {
-        const auto &[t0, c, th, el] = std::get<Expr::EIf>(_self->v());
-        _stack.emplace_back(_after_first_eval_in_EIf{t0, th.get(), el.get()});
-        _stack.emplace_back(_call{c.get(), Ty::TBOOL});
+        const auto &[_, c, th, el] = std::get<Expr::EIf>(_self->v());
+        _stack.emplace_back(_after_first_eval_in_EIf{th.get(), el.get()});
+        _stack.emplace_back(_call{c.get()});
       }
     } else if (std::holds_alternative<_after_first_eval>(_popped)) {
       auto [b_ptr] = std::move(std::get<_after_first_eval>(_popped));
       _stack.pop_back();
       const Expr &b = *b_ptr;
       _stack.emplace_back(_after_second_eval{std::move(_result)});
-      _stack.emplace_back(_call{b_ptr, Ty::TNAT});
+      _stack.emplace_back(_call{b_ptr});
     } else if (std::holds_alternative<_after_second_eval>(_popped)) {
       auto [eval_result] = std::move(std::get<_after_second_eval>(_popped));
       _stack.pop_back();
@@ -238,7 +236,7 @@ inline crane::obj Expr::eval(Ty _x) const {
       _stack.pop_back();
       const Expr &b = *b_ptr;
       _stack.emplace_back(_after_second_eval_in_EEq{std::move(_result)});
-      _stack.emplace_back(_call{b_ptr, Ty::TNAT});
+      _stack.emplace_back(_call{b_ptr});
     } else if (std::holds_alternative<_after_second_eval_in_EEq>(_popped)) {
       auto [eval_result] =
           std::move(std::get<_after_second_eval_in_EEq>(_popped));
@@ -246,15 +244,15 @@ inline crane::obj Expr::eval(Ty _x) const {
       _result = crane::any_cast<uint64_t>(std::move(eval_result)) ==
                 crane::any_cast<uint64_t>(std::move(_result));
     } else {
-      auto [t0, th_ptr, el_ptr] =
+      auto [th_ptr, el_ptr] =
           std::move(std::get<_after_first_eval_in_EIf>(_popped));
       _stack.pop_back();
       const Expr &th = *th_ptr;
       const Expr &el = *el_ptr;
       if (crane::any_cast<bool>(std::move(_result))) {
-        _stack.emplace_back(_call{th_ptr, t0});
+        _stack.emplace_back(_call{th_ptr});
       } else {
-        _stack.emplace_back(_call{el_ptr, t0});
+        _stack.emplace_back(_call{el_ptr});
       }
     }
   }
