@@ -1691,8 +1691,8 @@ let gen_ind_header_v2 cx
          only entering nodes with [use_count() == 1] (sole ownership).
 
          Self-recursive types use [shared_ptr<Self>] directly on the stack.
-         Mutually recursive types use [std::any] to hold different [shared_ptr]
-         types.  Returns [[]] for non-recursive or coinductive types, and for
+         Mutually recursive types use a variant of the handle types when their
+         drain has a small closed worklist, or an erased worklist otherwise.  Returns [[]] for non-recursive or coinductive types, and for
          a shared variant, whose blocks the runtime already frees iteratively
          (shared_block.h's [free_block]). *)
       (* A destructor walking its children with [use_count] tests says what
@@ -2605,10 +2605,36 @@ let gen_ind_header_v2 cx
             in
             [(iterative_teardown body, V.Public, Sec.Manipulators)]
           | _, _ ->
-            (* Mutual recursion: stack holds std::any to accommodate
-               shared_ptrs of different types in the mutual group *)
-            let stack_ty =
-              T.External (Cpp_ir.Crane_rt.small_vector, [T.Any])
+            let direct_fields constructors =
+              Array.for_all (List.for_all (fun ty ->
+                match classify_core_self_ref ty with
+                | `None | `Direct -> true
+                | _ -> false)) constructors
+            in
+            (* All pushes in this case move direct pointers to the current
+               family or one of its partners. Nested drains can enqueue
+               values through backend-specific adapters, so keep those erased. *)
+            let typed_worklist =
+              List.length mutual_partners <= 3
+              && direct_fields tys
+              && List.for_all (fun (pname, _, constructors, _) ->
+                   not (Base.Table.is_shared_variant pname) && direct_fields constructors)
+                   mutual_partners
+            in
+            let handle_types =
+              T.Shared_pointer self_ty ::
+              List.map (fun (pname, _, _, _) ->
+                T.Shared_pointer (T.Entity_application (pname, ty_vars, []))) mutual_partners
+            in
+            let pending =
+              if typed_worklist then T.Variant (Inline, handle_types) else T.Any
+            in
+            let stack_ty = T.External (Cpp_ir.Crane_rt.small_vector, [pending]) in
+            let get_handle ty =
+              let pointer = T.Shared_pointer ty in
+              let entry = E.Unary (Address_of, E.Local _cur_id) in
+              if typed_worklist then E.Variant_get_if (pointer, entry)
+              else Coerce.unbox pointer entry
             in
             let _drain_self_id = Id.of_string "_drain_self" in
             let drain_self_lambda =
@@ -2617,8 +2643,8 @@ let gen_ind_header_v2 cx
                 None drain_stmts ~capture:Runs_in_place
             in
             (* Build the per-partner drain logic used inside the while loop.
-               For each partner type, generates an [If_declaration] that casts the
-               [std::any] stack entry to [shared_ptr<Partner>], then drains
+               For each partner type, generates an [If_declaration] that selects
+               its handle from the stack entry, then drains
                the partner's recursive fields into the shared stack. *)
             let gen_partner_branch (pname, pcnames, ptys, _) =
               let partner_ty = T.Entity_application (pname, ty_vars, []) in
@@ -2636,9 +2662,8 @@ let gen_ind_header_v2 cx
             let partner_branches =
               List.map gen_partner_branch mutual_partners
             in
-            (* Build the chained if/else-if for any_cast branches in the loop.
-               Self branch: any_cast<shared_ptr<Self>>, call _drain_self.
-               Partner branches: any_cast<shared_ptr<Partner>>, inline drain. *)
+            (* Dispatch on the pending handle. The self branch calls the shared
+               drain helper, while the partner branches drain inline. *)
             let deref_sp = E.Dereference (E.Local _sp_id) in
             let sp_alive_and_unique =
               E.Binary (And, deref_sp,
@@ -2667,13 +2692,11 @@ let gen_ind_header_v2 cx
                     :: partner_drains; else_ = []}]
                 in
                 [S.If_declaration
-                  {name = _sp_id; type_ = T.Pointer T.Auto; init = Coerce.unbox (T.Shared_pointer partner_ty)
-                    (E.Unary (Address_of, E.Local _cur_id)); then_ = partner_body; else_ = inner}]
+                  {name = _sp_id; type_ = T.Pointer T.Auto; init = get_handle partner_ty; then_ = partner_body; else_ = inner}]
             in
             let loop_body_stmts =
               [S.If_declaration
-                {name = _sp_id; type_ = T.Pointer T.Auto; init = Coerce.unbox (T.Shared_pointer self_ty)
-                  (E.Unary (Address_of, E.Local _cur_id)); then_ = self_branch_body;
+                {name = _sp_id; type_ = T.Pointer T.Auto; init = get_handle self_ty; then_ = self_branch_body;
                     else_ = build_if_chain partner_branches}]
             in
             let body =

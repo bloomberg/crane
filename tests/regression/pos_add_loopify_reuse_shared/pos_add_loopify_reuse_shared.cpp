@@ -57,24 +57,9 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
 
   struct _after_add {};
 
-  struct _after_add_in_XI {};
-
-  struct _after_add_in_XO {};
-
-  struct _after_add_carry_entry_in_XI {};
-
-  struct _after_add_carry_entry_in_XO {};
-
-  struct _after_add_carry_entry_in_XI_2 {};
-
-  struct _after_add_in_XO_2 {};
-
-  using _frame =
-      std::variant<_call, _call_add_carry_entry, _after_add_carry_entry,
-                   _after_add, _after_add_in_XI, _after_add_in_XO,
-                   _after_add_carry_entry_in_XI, _after_add_carry_entry_in_XO,
-                   _after_add_carry_entry_in_XI_2, _after_add_in_XO_2>;
-  Positive _result{};
+  using _frame = std::variant<_call, _call_add_carry_entry,
+                              _after_add_carry_entry, _after_add>;
+  std::optional<Positive> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&y, &x});
   while (!_stack.empty()) {
@@ -100,11 +85,11 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
         const auto &[p] = crane::get<Positive::XO>(x.v());
         if (crane::holds_alternative<Positive::XI>(y.v())) {
           const auto &[q] = crane::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_in_XI{});
+          _stack.emplace_back(_after_add{});
           _stack.emplace_back(_call{q.get(), p.get()});
         } else if (crane::holds_alternative<Positive::XO>(y.v())) {
           const auto &[q] = crane::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_in_XO{});
+          _stack.emplace_back(_after_add_carry_entry{});
           _stack.emplace_back(_call{q.get(), p.get()});
         } else {
           _result = Positive::xi(*p);
@@ -127,11 +112,11 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
         const auto &[p] = crane::get<Positive::XI>(x0.v());
         if (crane::holds_alternative<Positive::XI>(y0.v())) {
           const auto &[q] = crane::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI{});
+          _stack.emplace_back(_after_add{});
           _stack.emplace_back(_call_add_carry_entry{*q, *p});
         } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
           const auto &[q] = crane::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XO{});
+          _stack.emplace_back(_after_add_carry_entry{});
           _stack.emplace_back(_call_add_carry_entry{*q, *p});
         } else {
           _result = Positive::xi(succ(*p));
@@ -140,11 +125,11 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
         const auto &[p] = crane::get<Positive::XO>(x0.v());
         if (crane::holds_alternative<Positive::XI>(y0.v())) {
           const auto &[q] = crane::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI_2{});
+          _stack.emplace_back(_after_add_carry_entry{});
           _stack.emplace_back(_call_add_carry_entry{*q, *p});
         } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
           const auto &[q] = crane::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_in_XO_2{});
+          _stack.emplace_back(_after_add{});
           _stack.emplace_back(_call{q.get(), p.get()});
         } else {
           _result = Positive::xo(succ(*p));
@@ -162,33 +147,13 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
       }
     } else if (crane::holds_alternative<_after_add_carry_entry>(_popped)) {
       _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_entry_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_entry_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (
-                   crane::holds_alternative<_after_add_carry_entry_in_XI_2>(
-                       _popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
+      _result = Positive::xo(std::move(*_result));
     } else {
       _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
+      _result = Positive::xi(std::move(*_result));
     }
   }
-  return _result;
+  return std::move(*_result);
 }
 
 Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
@@ -212,23 +177,9 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
 
   struct _after_add_carry_in_XO {};
 
-  struct _after_add_carry_in_XI {};
-
-  struct _after_add_entry {};
-
-  struct _after_add_carry_in_XI_2 {};
-
-  struct _after_add_entry_in_XO {};
-
-  struct _after_add_entry_in_XI {};
-
-  struct _after_add_entry_in_XO_2 {};
-
-  using _frame = std::variant<
-      _call, _call_add_entry, _after_add_carry, _after_add_carry_in_XO,
-      _after_add_carry_in_XI, _after_add_entry, _after_add_carry_in_XI_2,
-      _after_add_entry_in_XO, _after_add_entry_in_XI, _after_add_entry_in_XO_2>;
-  Positive _result{};
+  using _frame = std::variant<_call, _call_add_entry, _after_add_carry,
+                              _after_add_carry_in_XO>;
+  std::optional<Positive> _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&y, &x});
   while (!_stack.empty()) {
@@ -254,11 +205,11 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
         const auto &[p] = crane::get<Positive::XO>(x.v());
         if (crane::holds_alternative<Positive::XI>(y.v())) {
           const auto &[q] = crane::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry_in_XI{});
+          _stack.emplace_back(_after_add_carry_in_XO{});
           _stack.emplace_back(_call{q.get(), p.get()});
         } else if (crane::holds_alternative<Positive::XO>(y.v())) {
           const auto &[q] = crane::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_entry{});
+          _stack.emplace_back(_after_add_carry{});
           _stack.emplace_back(_call_add_entry{*q, *p});
         } else {
           _result = Positive::xo(succ(*p));
@@ -281,11 +232,11 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
         const auto &[p] = crane::get<Positive::XI>(x0.v());
         if (crane::holds_alternative<Positive::XI>(y0.v())) {
           const auto &[q] = crane::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_in_XI_2{});
+          _stack.emplace_back(_after_add_carry_in_XO{});
           _stack.emplace_back(_call{q.get(), p.get()});
         } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
           const auto &[q] = crane::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XO{});
+          _stack.emplace_back(_after_add_carry{});
           _stack.emplace_back(_call_add_entry{*q, *p});
         } else {
           _result = Positive::xo(succ(*p));
@@ -294,11 +245,11 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
         const auto &[p] = crane::get<Positive::XO>(x0.v());
         if (crane::holds_alternative<Positive::XI>(y0.v())) {
           const auto &[q] = crane::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XI{});
+          _stack.emplace_back(_after_add_carry{});
           _stack.emplace_back(_call_add_entry{*q, *p});
         } else if (crane::holds_alternative<Positive::XO>(y0.v())) {
           const auto &[q] = crane::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XO_2{});
+          _stack.emplace_back(_after_add_carry_in_XO{});
           _stack.emplace_back(_call_add_entry{*q, *p});
         } else {
           _result = Positive::xi(*p);
@@ -316,31 +267,13 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
       }
     } else if (crane::holds_alternative<_after_add_carry>(_popped)) {
       _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_entry>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_carry_in_XI_2>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_entry_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (crane::holds_alternative<_after_add_entry_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
+      _result = Positive::xi(std::move(*_result));
     } else {
       _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
+      _result = Positive::xo(std::move(*_result));
     }
   }
-  return _result;
+  return std::move(*_result);
 }
 
 uint64_t Coq_Pos::to_nat(const Positive &x) {

@@ -484,6 +484,52 @@ and rewrite_exprs_stmt f s =
 and rewrite_exprs_expr f e =
   f (map_expr (rewrite_exprs_expr f) (rewrite_exprs_stmt f) Fun.id e)
 
+(** Merge continuations with no captures that perform the same unary
+    operation on the same result.  The unpacked answer may have a
+    different local name at each resumption. *)
+let merge_empty_resumptions frames =
+  let key (cf : Call_frame_info.t) =
+    match cf.slots, cf.handler with
+    | [], [Bind_variable (answer, ((Declare _ | Declare_deduced _) as binding), value);
+           Expression (Binary (Assign, Local slot, Call (metadata, callee, [arg])))]
+      when not (List.exists (Id.equal answer) (free_vars_expr callee)) ->
+      let binding =
+        match binding with
+        | Declare (ty, _) -> Cpp_ir.Stmt.Binding.Declare (ty, None)
+        | Declare_deduced (ty, _) -> Cpp_ir.Stmt.Binding.Declare_deduced (ty, None)
+        | _ -> assert false
+      in
+      let metadata = {metadata with occurrence = None} in
+      (match arg with
+       | Local x when Id.equal x answer -> Some (binding, value, slot, metadata, callee, false)
+       | Move (Local x) when Id.equal x answer -> Some (binding, value, slot, metadata, callee, true)
+       | _ -> None)
+    | _ -> None
+  in
+  let representatives = Hashtbl.create 8 in
+  let aliases = Hashtbl.create 8 in
+  let frames =
+    List.filter (fun (cf : Call_frame_info.t) ->
+      match key cf with
+      | None -> true
+      | Some key ->
+        let name = Id.of_string cf.name in
+        match Hashtbl.find_opt representatives key with
+        | None -> Hashtbl.add representatives key name; true
+        | Some previous -> Hashtbl.add aliases name previous; false)
+      frames
+  in
+  let rename =
+    if Hashtbl.length aliases = 0 then Fun.id
+    else rewrite_exprs (function
+      | Local_aggregate a as original ->
+        (match Hashtbl.find_opt aliases a.struct_ with
+         | Some struct_ -> Local_aggregate {a with struct_}
+         | None -> original)
+      | e -> e)
+  in
+  (List.map (fun cf -> {cf with Call_frame_info.handler = rename cf.Call_frame_info.handler}) frames, rename)
+
 (** The first hit of [on_stmt] among the statements that run as part of
     this function's flow.
 
@@ -2154,7 +2200,28 @@ let make_loop_and_return ~nested struct_defs results init_push branches =
       (fun acc (id, ty) -> if List.mem_assoc id acc then acc else acc @ [(id, ty)])
       [] results
   in
-  let result_decls = List.map (fun (id, ty) -> Declare_value_initialized (id, ty)) slots in
+  (* A shared variant constructs its first alternative in the default
+     constructor. The dispatcher writes an answer before any resume reads
+     it, so an optional avoids constructing a speculative counted block. *)
+  let defer_result =
+    match List.map (fun (_, ty) -> Base.Type_util.unqualify_ty ty) slots with
+    | [Entity_application (r, _, _)] when Base.Table.is_shared_variant r ->
+      (match Base.Table.type_alias_head r with
+       | Names.GlobRef.IndRef ind ->
+         (match Base.Table.get_ctor_ip_types_opt (Names.GlobRef.ConstructRef (ind, 1)) with
+          | Some fields -> List.exists (fun ty -> not (Base.Type_util.erased_by_extraction ty)) fields
+          | None -> false)
+       | _ -> false)
+    | _ -> false
+  in
+  let result_decls =
+    List.map (fun (id, ty) ->
+      let storage =
+        if defer_result then External (Unit_plan.Cpp_state.std_namespace () ^ "::optional", [ty])
+        else ty
+      in
+      Declare_value_initialized (id, storage)) slots
+  in
   let frame_ty = External (Id.to_string id_Frame, []) in
   (* [crane::small_vector] rather than [std::vector]: the frame stack is only
      as deep as the recursion it replaced, so for the overwhelming majority of
@@ -2181,7 +2248,8 @@ let make_loop_and_return ~nested struct_defs results init_push branches =
   (* The one thing a reader cannot tell from the frame types: what the stack
      holds. *)
   let loop_comment = "_stack holds the calls still to run and the work left after each." in
-  (Comment loop_comment :: struct_defs)
+  let body =
+    (Comment loop_comment :: struct_defs)
   @ result_decls
   @ [
       stack_decl;
@@ -2192,8 +2260,22 @@ let make_loop_and_return ~nested struct_defs results init_push branches =
                     (call_opaque, Access (Dot, Local (id_stack),
                                 id_empty), [])),
          loop_body);
-      Return (Some (Local (id_result)));
+      Return (Some (if defer_result then Move (Dereference (Local id_result)) else Local id_result));
     ]
+  in
+  if not defer_result then body
+  else
+    (* Preserve assignment to the optional itself. Assignment evaluates
+       the replacement before changing the old answer, including when the
+       replacement moves that answer into a new constructor. *)
+    let rec expr = function
+      | Local id when Id.equal id id_result -> Dereference (Local id)
+      | Binary (Assign, (Local id as lhs), rhs) when Id.equal id id_result ->
+        Binary (Assign, lhs, expr rhs)
+      | e -> map_expr expr stmt Fun.id e
+    and stmt s = map_stmt expr stmt Fun.id s in
+    (* The final return already names the contained value. *)
+    List.map (function Return _ as s -> s | s -> stmt s) body
 
 (** The [std::decay_t<decltype(id)>] a frame field falls back on when the
     type of the saved local [id] is unknown.  The frame struct is defined
@@ -2647,6 +2729,12 @@ let transform_nontail ?(fn_name : string option) ?loop ?(nested = false) ~unit ~
   let frames =
     let order cf = Hashtbl.find ctx.seen_frame_names cf.Call_frame_info.name in
     List.stable_sort (fun a b -> Int.compare (order a) (order b)) !frames_ref
+  in
+  let frames, rename_resumptions = merge_empty_resumptions frames in
+  let rewritten_body = rename_resumptions rewritten_body in
+  let adopted_emission =
+    List.map (fun ee -> {ee with Entry_emission.body = rename_resumptions ee.Entry_emission.body})
+      adopted_emission
   in
   (* Which slots each frame keeps as pointers is the recursion plan's
      ({!Call_frame_info.pointers}). *)

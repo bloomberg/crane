@@ -51,7 +51,9 @@ struct MutualRecursion {
     ~tree() {
       // Release the children this node alone owns in a loop, not recursively,
       // so a deep value cannot overflow the stack.
-      crane::small_vector<crane::obj> _stack = {};
+      crane::small_vector<
+          std::variant<std::shared_ptr<tree<A>>,
+                       std::shared_ptr<forest<A>>>> _stack = {};
       auto _drain_self = [&](variant_t &_v) {
         if (auto *_alt = std::get_if<Node>(&_v)) {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
@@ -63,13 +65,13 @@ struct MutualRecursion {
       while (!_stack.empty()) {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
-        if (auto *_sp = crane::any_cast<std::shared_ptr<tree<A>>>(&_cur)) {
+        if (auto *_sp = std::get_if<std::shared_ptr<tree<A>>>(&_cur)) {
           if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
-          if (auto *_sp = crane::any_cast<std::shared_ptr<forest<A>>>(&_cur)) {
+          if (auto *_sp = std::get_if<std::shared_ptr<forest<A>>>(&_cur)) {
             if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
               if (auto *_alt = std::get_if<typename forest<A>::Trees>(&_pv)) {
@@ -131,7 +133,9 @@ struct MutualRecursion {
     ~forest() {
       // Release the children this node alone owns in a loop, not recursively,
       // so a deep value cannot overflow the stack.
-      crane::small_vector<crane::obj> _stack = {};
+      crane::small_vector<
+          std::variant<std::shared_ptr<forest<A>>,
+                       std::shared_ptr<tree<A>>>> _stack = {};
       auto _drain_self = [&](variant_t &_v) {
         if (auto *_alt = std::get_if<Trees>(&_v)) {
           if (_alt->a0 && _alt->a0.use_count() == 1) {
@@ -146,13 +150,13 @@ struct MutualRecursion {
       while (!_stack.empty()) {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
-        if (auto *_sp = crane::any_cast<std::shared_ptr<forest<A>>>(&_cur)) {
+        if (auto *_sp = std::get_if<std::shared_ptr<forest<A>>>(&_cur)) {
           if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
-          if (auto *_sp = crane::any_cast<std::shared_ptr<tree<A>>>(&_cur)) {
+          if (auto *_sp = std::get_if<std::shared_ptr<tree<A>>>(&_cur)) {
             if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
               if (auto *_alt = std::get_if<typename tree<A>::Node>(&_pv)) {
