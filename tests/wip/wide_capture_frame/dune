@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets wide_capture_frame.cpp wide_capture_frame.h)
+ (deps WideCaptureFrame.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wide_capture_frame.cpp wide_capture_frame.h)))
+(rule
+ (targets wide_capture_frame.t.exe)
+ (deps wide_capture_frame.t.cpp wide_capture_frame.cpp wide_capture_frame.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wide_capture_frame.t.exe wide_capture_frame.t.cpp wide_capture_frame.cpp)))
+(rule
+ (alias runtest)
+ (deps wide_capture_frame.t.exe)
+ (action (run ./wide_capture_frame.t.exe)))
+(rule
+ (alias runtest)
+ (deps WideCaptureFrame.vo)
+ (action (progn)))
