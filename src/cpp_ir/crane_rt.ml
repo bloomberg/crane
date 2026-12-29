@@ -98,6 +98,7 @@ type helper =
   | Bind_front
       (** [crane::bind_front]: a generic lambda's leading arguments bound,
           where an instantiation passes fewer than its group *)
+  | Compact_closure
   | Constant of string
   | Immortal
   | Writable
@@ -108,6 +109,7 @@ let name = function
   | Writable -> "crane::writable"
   | Apply2 -> "crane::apply2"
   | Bind_front -> "crane::bind_front"
+  | Compact_closure -> "crane::compact_closure"
   | Make_rc_reusing_unchecked -> make_rc_reusing_unchecked
   | Raw -> raw
   | Unbox_field -> "crane::unbox"

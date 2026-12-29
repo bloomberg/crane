@@ -126,6 +126,8 @@ template <class R, class F, class... A> R invoke_as(F &&f, A &&...a) {
     return std::invoke(std::forward<F>(f), std::forward<A>(a)...);
 }
 
+struct build_closure {};
+
 template <class F, class R, class... A>
 struct holder : block<R, A...>,
                 pool_detail::pooled<holder<F, R, A...>> {
@@ -135,6 +137,11 @@ struct holder : block<R, A...>,
   explicit holder(G &&g)
       : block<R, A...>{{{}, &drop}, curried(), &call, &call_ref},
         f(std::forward<G>(g)) {}
+
+  template <class Build>
+  holder(build_closure, Build &&build)
+      : block<R, A...>{{{}, &drop}, curried(), &call, &call_ref},
+        f(std::forward<Build>(build)()) {}
 
   static constexpr curried_entry<R, A...> curried() {
     if constexpr (std::is_empty_v<curried_entry<R, A...>>)
@@ -359,6 +366,15 @@ public:
       : fn(fn_detail::regrouped<D, R, fn_detail::types<A...>>{std::forward<F>(f)}) {}
 #endif
 
+  template <class Build> static fn from_factory(Build &&build) {
+    using F = std::invoke_result_t<Build>;
+    fn out;
+    out.p_ = new fn_detail::holder<F, R, A...>(
+        fn_detail::build_closure{}, std::forward<Build>(build));
+    CRANE_FN_STAT(made);
+    return out;
+  }
+
   fn(const fn &o) noexcept : p_(o.p_) { retain(); }
   fn(fn &&o) noexcept : p_(std::exchange(o.p_, nullptr)) {}
   // [o] may be owned by the closure this one releases, so its pointer is
@@ -484,6 +500,18 @@ fn_detail::bound_front<std::decay_t<F>, std::decay_t<B>...> bind_front(F &&f,
 template <class R, class... A> fn(R (*)(A...)) -> fn<R(A...)>;
 template <class F>
 fn(F) -> fn<typename fn_detail::sig_of<decltype(&F::operator())>::type>;
+
+// Keep small closures inline. Construct a wide closure directly in its
+// shared block, so the caller does not retain a wide temporary on its stack.
+template <class Build> auto compact_closure(Build &&build) {
+  using F = std::invoke_result_t<Build>;
+  if constexpr (sizeof(F) <= 128 || !requires { typename fn_detail::sig_of<decltype(&F::operator())>::type; }) {
+    return std::forward<Build>(build)();
+  } else {
+    using Sig = typename fn_detail::sig_of<decltype(&F::operator())>::type;
+    return fn<Sig>::from_factory(std::forward<Build>(build));
+  }
+}
 
 CRANE_RC_POLICY_END
 

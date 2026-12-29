@@ -1282,7 +1282,7 @@ and pp_cpp_expr ctx env args (t : expr) =
      | Cpp_ir.Crane_rt.Raw | Cpp_ir.Crane_rt.Deep_box | Cpp_ir.Crane_rt.Share_shared_child ->
        writes Base.Table.erase_fn_header
      | Cpp_ir.Crane_rt.Unbox_field -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.field_header)
-     | Cpp_ir.Crane_rt.Apply2 | Cpp_ir.Crane_rt.Bind_front -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.fn_header)
+     | Cpp_ir.Crane_rt.Apply2 | Cpp_ir.Crane_rt.Bind_front | Cpp_ir.Crane_rt.Compact_closure -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.fn_header)
      | Cpp_ir.Crane_rt.Constant _ | Cpp_ir.Crane_rt.Immortal ->
        writes (Base.Table.Runtime Cpp_ir.Crane_rt.shared_block_header)
      | Cpp_ir.Crane_rt.Writable -> writes (Base.Table.Runtime Cpp_ir.Crane_rt.obj_header)

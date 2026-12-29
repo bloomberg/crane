@@ -239,6 +239,8 @@ type helper =
   | Bind_front
       (** [crane::bind_front]: a generic lambda's leading arguments bound,
           where an instantiation passes fewer than its group *)
+  | Compact_closure
+      (** Build a wide closure directly in its shared storage. *)
   | Constant of string
       (** A closed constructor term of a shared variant, marked where
           translation builds it -- called on the term, and carrying the name

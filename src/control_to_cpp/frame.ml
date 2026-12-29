@@ -2837,6 +2837,17 @@ let transform_nontail ?(fn_name : string option) ?loop ?(nested = false) ~unit ~
         make_frame_branch ~unit ~fields:(call_fields cf) cf.name handler)
       frames
   in
+  (* A callback can re-enter this function while its frame stack is live. *)
+  let calls_callback =
+    let exception Callback in
+    let rec expr = function
+      | Call (_, Local x, _) when List.mem_assoc x params -> raise_notrace Callback
+      | Lambda _ -> ()
+      | e -> iter_expr_children ~on_expr:expr ~on_stmts:stmts e
+    and stmts ss = List.iter (iter_stmt_children ~on_expr:expr ~on_stmts:stmts) ss in
+    try stmts body; false with Callback -> true
+  in
+  let nested = nested || calls_callback in
   let machine =
     make_loop_and_return ~nested struct_defs ctx.results init_push
       (enter_branches @ call_branches)

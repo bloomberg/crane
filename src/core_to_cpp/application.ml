@@ -1272,7 +1272,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
     (* The closure a partial application is eta-expanded to, where its
        arguments are bound once around it: what that block returns, which
        {!Cpp_ir.Typed.carried} does not read through the bindings. *)
-    let eta_closure = ref None in
+    let eta_closure : Typed.t option ref = ref None in
     let primary_result : Cpp_ir.Lowered.Expr.t =
       match ty with
       | Function (dom, cod) ->
@@ -1699,7 +1699,12 @@ let eta_fun cx (slot : Slot.slot) env f args :
             | [] -> lam
             | decls ->
               let e = Cpp_ir.Build.iife None (decls @ [Return (Some lam)]) in
-              eta_closure := Option.map (fun ty -> Typed.v ~ty e) (Cpp_ir.Typed.carried lam);
+              let carried =
+                match !eta_closure with
+                | Some closure -> Some closure.ty
+                | None -> Cpp_ir.Typed.carried lam
+              in
+              eta_closure := Option.map (fun ty -> Typed.v ~ty e) carried;
               e
           in
           let call_args = args @ eta_vars in
@@ -1844,7 +1849,23 @@ let eta_fun cx (slot : Slot.slot) env f args :
                     (fun x -> List.exists (Id.equal x) free)
                     (moved_names env (Ownership_ir.Region.eta_captures cx.ctx.lexical.move_plan core_args))
                 in
-                Lambda {l with moved = moved}
+                let lam : Cpp_ir.Lowered.Expr.t = Lambda {l with moved} in
+                (* Let the runtime measure the closure's layout when it holds
+                   a record, whose size can depend on its instantiation. *)
+                let holds_record =
+                  List.exists
+                    (fun x ->
+                      match env_type_of_id cx x with
+                      | Some ty -> Base.Table.record_fields_of_type ty <> []
+                      | None -> false)
+                    free
+                in
+                if holds_record then begin
+                  let build = Cpp_ir.Build.lambda [] None [Return (Some lam)] ~capture:Runs_in_place in
+                  let compact = Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Compact_closure) [build] in
+                  eta_closure := Option.map (fun ty -> Typed.v ~ty compact) (Cpp_ir.Typed.carried lam);
+                  compact
+                end else lam
               | e -> e ) )
       | _ ->
         if id_is_typeclass_instance && args = [] then

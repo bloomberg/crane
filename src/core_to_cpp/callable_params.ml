@@ -138,6 +138,10 @@ let escaping_params cx ~suspended n_params body =
       in
       Array.iter (spine (List.length args) (depth + n)) bodies;
       List.iter (walk under depth) args
+    | Core.Expr.Apply {callee = f; arguments = args} when Core_plan.Escape.is_partial_app f args ->
+      (* Eta expansion retains the supplied arguments in the resulting closure. *)
+      walk under depth f;
+      List.iter (walk true depth) args
     | Core.Expr.Lambda {body = b; _} -> walk true (depth + 1) b
     | Core.Expr.Apply {callee = f; arguments = args} ->
       walk under depth f;
