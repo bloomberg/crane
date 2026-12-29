@@ -2573,19 +2573,45 @@ let gen_ind_header_v2 cx
                    tys)
               |> List.filter_map Fun.id
             in
+            let only_direct_edges =
+              Array.for_all (List.for_all (fun ty ->
+                match classify_core_self_ref ty with
+                | `None | `Direct -> true
+                | _ -> false)) tys
+            in
+            let setup, drain_root =
+              let root = B.call (E.Local (Id.of_string "v_mut")) [] in
+              if not only_direct_edges then
+                (early_returns @ [Cpp_ir.Typed.bind _stack_id stack_ty (E.Braced [])],
+                 [S.Expression (B.call (E.Local _drain_id) [root])])
+              else
+                (* The root scan already tests each child for sole ownership.
+                   Only create the worklist when one of those tests succeeds.
+                   Descendants use the ordinary worklist after it exists. *)
+                let pending = Id.of_string "_pending" in
+                let pending_expr = E.Local pending in
+                let storage = T.External (Unit_plan.Cpp_state.std_namespace () ^ "::optional", [stack_ty]) in
+                let rec expr (e : Cpp_ir.Lowered.Expr.t) =
+                  match e with
+                  | E.Local id when Id.equal id _stack_id ->
+                    E.Conditional (pending_expr, E.Dereference pending_expr,
+                      E.Access_call (Dot, pending_expr, Id.of_string "emplace", []))
+                  | e -> Cpp_ir.Map.expr (mapper ()) e
+                and stmt s = Cpp_ir.Map.stmt (mapper ()) s
+                and mapper () = Cpp_ir.Map.make ~expr ~stmt ~type_:Fun.id () in
+                ([S.Declare_value_initialized (pending, storage);
+                  S.Bind_variable (_v_id, S.Binding.Declare (T.Reference (Lvalue, variant_t_ty), None), root)]
+                 @ List.map stmt drain_stmts
+                 @ [S.If {condition = E.Unary (Not, pending_expr); then_ = [S.Return None]; else_ = []};
+                    S.Bind_variable (_stack_id, S.Binding.Declare (T.Reference (Lvalue, stack_ty), None),
+                      E.Dereference pending_expr)],
+                 [])
+            in
             let body =
-              early_returns @
-              [ Cpp_ir.Typed.bind (_stack_id) (stack_ty) (E.Braced []);
-                (* Most drains only ever hold a handful of pending nodes at
-                   once (worklist depth tracks tree height, not size), so
-                   [crane::small_vector] keeps the first 8 elements inline
-                   with no heap allocation at all, spilling to a heap
-                   std::vector only if a destructor happens to drain a
-                   worklist deeper than that. *)
-                Cpp_ir.Typed.bind_deduced _drain_id (drain_lambda);
-                S.Expression (B.call (E.Local _drain_id)
-                  [B.call (E.Local (Id.of_string "v_mut")) []]);
-                S.While (
+              setup @
+              [ Cpp_ir.Typed.bind_deduced _drain_id drain_lambda]
+              @ drain_root @
+              [S.While (
                   E.Unary (Not,
                     E.Access_call (Dot, E.Local _stack_id,
                       Id.of_string "empty", [])),

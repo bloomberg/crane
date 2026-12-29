@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <variant>
 
@@ -82,32 +83,46 @@ public:
   ~Expr() {
     // Release the children this node alone owns in a loop, not recursively, so
     // a deep value cannot overflow the stack.
-    if (std::holds_alternative<ENat>(v_mut())) {
+    std::optional<crane::small_vector<std::shared_ptr<Expr>>> _pending{};
+    variant_t &_v = v_mut();
+    if (auto *_alt = std::get_if<EAdd>(&_v)) {
+      if (_alt->a0 && _alt->a0.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a0));
+      }
+      if (_alt->a1 && _alt->a1.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a1));
+      }
+    }
+    if (auto *_alt = std::get_if<EEq>(&_v)) {
+      if (_alt->a0 && _alt->a0.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a0));
+      }
+      if (_alt->a1 && _alt->a1.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a1));
+      }
+    }
+    if (auto *_alt = std::get_if<EIf>(&_v)) {
+      if (_alt->a1 && _alt->a1.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a1));
+      }
+      if (_alt->a2 && _alt->a2.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a2));
+      }
+      if (_alt->a3 && _alt->a3.use_count() == 1) {
+        (_pending ? *_pending : _pending.emplace())
+            .push_back(std::move(_alt->a3));
+      }
+    }
+    if (!_pending) {
       return;
     }
-    if (std::holds_alternative<EBool>(v_mut())) {
-      return;
-    }
-    if (auto *_alt = std::get_if<EAdd>(&v_mut())) {
-      if (!((_alt->a0 && _alt->a0.use_count() == 1) ||
-            (_alt->a1 && _alt->a1.use_count() == 1))) {
-        return;
-      }
-    }
-    if (auto *_alt = std::get_if<EEq>(&v_mut())) {
-      if (!((_alt->a0 && _alt->a0.use_count() == 1) ||
-            (_alt->a1 && _alt->a1.use_count() == 1))) {
-        return;
-      }
-    }
-    if (auto *_alt = std::get_if<EIf>(&v_mut())) {
-      if (!((_alt->a1 && _alt->a1.use_count() == 1) ||
-            (_alt->a2 && _alt->a2.use_count() == 1) ||
-            (_alt->a3 && _alt->a3.use_count() == 1))) {
-        return;
-      }
-    }
-    crane::small_vector<std::shared_ptr<Expr>> _stack = {};
+    crane::small_vector<std::shared_ptr<Expr>> &_stack = *_pending;
     auto _drain = [&](variant_t &_v) {
       if (auto *_alt = std::get_if<EAdd>(&_v)) {
         if (_alt->a0 && _alt->a0.use_count() == 1) {
@@ -137,7 +152,6 @@ public:
         }
       }
     };
-    _drain(v_mut());
     while (!_stack.empty()) {
       auto _cur = std::move(_stack.back());
       _stack.pop_back();
