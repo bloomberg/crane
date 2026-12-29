@@ -11,6 +11,9 @@
     at its type, or at a generic one -- an inlined definition's -- that a
     stated type instantiates.
 
+    A returning branch that reconstructs the same native constructor from
+    the original field binders can return the matched value directly.
+
     Among the core passes, after {!Modutil}, which inlines the definitions
     that bring such matches together. *)
 

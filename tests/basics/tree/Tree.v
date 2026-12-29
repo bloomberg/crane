@@ -70,6 +70,14 @@ Fixpoint merge {A : Type}
       end
   end.
 
+(** Keep the original root when no edit is requested. On the other
+    path the order of the two same-typed children matters. *)
+Definition edit_root (keep : bool) (t : tree bool) : tree bool :=
+  match t with
+  | leaf => leaf
+  | node l x r => if keep then node l x r else node r x l
+  end.
+
 Definition tree1 := node (node leaf 3 (node leaf 7 leaf)) 1 (node leaf 4 (node (node leaf 6 leaf) 2 leaf)).
 
 End Tree.

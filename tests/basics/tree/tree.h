@@ -365,6 +365,26 @@ public:
     }
   }
 
+  /// Keep the original root when no edit is requested. On the other path the
+  /// order of the two same-typed children matters.
+  Tree<Bool_> edit_root(Bool_ keep) const {
+    if (std::holds_alternative<typename Tree<Bool_>::Leaf>(this->v())) {
+      return Tree<Bool_>::leaf();
+    }
+    const auto &[l, x, r] = std::get<typename Tree<Bool_>::Node>(this->v());
+    switch (keep) {
+    case Bool_::TRUE_: {
+      return *this;
+    }
+    case Bool_::FALSE_: {
+      return Tree<Bool_>::node(crane::shared_child(r), x,
+                               crane::shared_child(l));
+    }
+    default:
+      std::unreachable();
+    }
+  }
+
   static const Tree<Nat> &tree1() {
     static const Tree<Nat> v =
         Tree<Nat>::node(

@@ -63,11 +63,44 @@ let several = function
   | GlobRef.ConstructRef ((kn, i), _) -> ( match Base.Table.get_ind_nb_ctors_opt kn i with Some n -> n > 1 | None -> false )
   | _ -> false
 
+let native_constructor = function
+  | GlobRef.ConstructRef (ind, _) as ctor ->
+    let owner = GlobRef.IndRef ind in
+    not (Base.Table.is_custom owner || Base.Table.is_custom ctor || Base.Table.is_coinductive owner)
+  | _ -> false
+
+(* In a returning branch, replace an exact reconstruction with the original
+   variable. Only look through tests of values already evaluated. *)
+let rec preserve_original fact matched_type depth (body : Core.Expr.extracted) =
+  match body with
+  | Core.Expr.Construct {constructor; result_type; arguments; _}
+    when GlobRef.CanOrd.equal constructor fact.constructor
+         && Base.Core_util.eq_core_type
+              (Base.Type_util.resolve_meta result_type) (Base.Type_util.resolve_meta matched_type)
+         && List.compare_lengths arguments fact.fields = 0
+         && List.for_all2
+              (fun argument (level, _) ->
+                match argument with
+                | Core.Expr.Bound_variable {index; _} -> depth - index = level
+                | _ -> false)
+              arguments fact.fields ->
+    Core.Expr.fresh_rel (depth - fact.matched)
+  | Core.Expr.Match ({scrutinee = Core.Expr.Bound_variable _; branches; _} as m)
+    when Array.for_all (fun (b : _ Core.Match.Branch.at) ->
+      match b.pattern with
+      | Core.Pattern.Constructor {constructor; _} -> native_constructor constructor
+      | _ -> false) branches ->
+    Core.Expr.Match
+      {m with branches = Array.map (fun (b : _ Core.Match.Branch.at) ->
+         {b with body = preserve_original fact matched_type (depth + List.length b.binders) b.body}) branches}
+  | _ -> body
+
+
 let rec expr facts d (e : Core.Expr.extracted) : Core.Expr.extracted =
   match e with
   | Core.Expr.Match ({scrutinee = Core.Expr.Bound_variable {index; _}; branches; _} as m) -> (
     let matched = d - index in
-    let rest () = Core.Expr.Match {m with branches = Array.map (branch facts d matched) branches} in
+    let rest () = Core.Expr.Match {m with branches = Array.map (branch facts d matched m.scrutinee_type) branches} in
     match List.find_opt (fun f -> f.matched = matched) facts with
     | Some f -> ( match known_branch d branches f.constructor f.fields with Some body -> expr facts d body | None -> rest () )
     | None -> rest () )
@@ -75,15 +108,19 @@ let rec expr facts d (e : Core.Expr.extracted) : Core.Expr.extracted =
 
 (* A branch of a match on the variable at [matched], at depth [d]: one
    binding every field of a constructor knows the variable holds it. *)
-and branch facts d matched (b : _ Core.Match.Branch.at) =
+and branch facts d matched matched_type (b : _ Core.Match.Branch.at) =
   let n = List.length b.binders in
-  let facts =
-    match b.pattern with
-    | Core.Pattern.Constructor {constructor; _} when Core.Pattern.binds_all n b.pattern && several constructor ->
-      {matched; constructor; fields = List.mapi (fun i (_, t) -> (d + i, t)) b.binders} :: facts
-    | _ -> facts
-  in
-  {b with body = expr facts (d + n) b.body}
+  match b.pattern with
+  | Core.Pattern.Constructor {constructor; _} when Core.Pattern.binds_all n b.pattern ->
+    let fact = {matched; constructor; fields = List.mapi (fun i (_, t) -> (d + i, t)) b.binders} in
+    let facts = if several constructor then fact :: facts else facts in
+    let body =
+      if n > 0 && native_constructor constructor && not (List.exists (fun (_, ty) -> vague ty) fact.fields)
+      then preserve_original fact matched_type (d + n) b.body
+      else b.body
+    in
+    {b with body = expr facts (d + n) body}
+  | _ -> {b with body = expr facts (d + n) b.body}
 
 let decl = function
   | Core.Decl.Value {entity = r; body = b; type_ = ty} -> Core.Decl.Value {entity = r; body = expr [] 0 b; type_ = ty}
