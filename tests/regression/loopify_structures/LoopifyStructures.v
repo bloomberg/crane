@@ -262,6 +262,14 @@ Definition tag_number (input : form) : nat :=
 
 Definition tagged_number (n : nat) : nat := tag_number (make_tagged n).
 
+Fixpoint rebuild_form (input : form) : form :=
+  match input with
+  | Blank => Blank
+  | Atom value => Atom value
+  | Envelope inner => Envelope (rebuild_form inner)
+  | Combine lhs scale rhs => Combine (rebuild_form lhs) scale (rebuild_form rhs)
+  end.
+
 End LoopifyStructures.
 
 Set Crane Loopify.

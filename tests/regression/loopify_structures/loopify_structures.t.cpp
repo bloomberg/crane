@@ -103,6 +103,12 @@ int main() {
   ASSERT(LoopifyStructures::tagged_number(6u) == 0u);
   ASSERT(LoopifyStructures::tagged_number(7u) == 1u);
 
+  const auto rebuilt = shape.rebuild_form();
+  const auto &shape_node = std::get<Form::Combine>(shape.v());
+  const auto &rebuilt_node = std::get<Form::Combine>(rebuilt.v());
+  ASSERT(shape_node.lhs == rebuilt_node.lhs);
+  ASSERT(shape_node.rhs == rebuilt_node.rhs);
+
   std::cout << "All structure tests passed!\n";
   return testStatus;
 }

@@ -122,8 +122,69 @@ and branch facts d matched matched_type (b : _ Core.Match.Branch.at) =
     {b with body = expr facts (d + n) body}
   | _ -> {b with body = expr facts (d + n) b.body}
 
+(* A structural rewrite whose branches all preserve every field is
+   the identity by induction. This also covers branches that make
+   several recursive calls, provided each call visits its own field. *)
+let structural_identity (fd : Core.Recursion.Definition.extracted) =
+  match fd.body, Base.Type_util.resolve_meta fd.type_ with
+  | Core.Expr.Lambda ({parameter_type; body = Core.Expr.Match
+      {scrutinee = Core.Expr.Bound_variable {index = 1; _}; scrutinee_type; branches; _}; _} as l),
+    Core.Type.Arrow {result; _}
+    when not (Base.Table.is_custom fd.entity)
+         && Base.Core_util.type_maxvar fd.type_ = 0
+         && Base.Core_util.eq_core_type (Base.Type_util.resolve_meta parameter_type) (Base.Type_util.resolve_meta result)
+         && Base.Core_util.eq_core_type (Base.Type_util.resolve_meta parameter_type) (Base.Type_util.resolve_meta scrutinee_type) ->
+    let recursive = ref false in
+    let preserves (b : _ Core.Match.Branch.at) =
+      let n = List.length b.binders in
+      let ordinary_field (_, ty) =
+        let ty = Base.Type_util.resolve_meta ty in
+        Base.Core_util.eq_core_type ty (Base.Type_util.resolve_meta parameter_type)
+        || match ty with
+           | Core.Type.Global_app {head; type_arguments = []; _} ->
+             if Base.Mapping_plan.is_type_head head then
+               Option.has_some (Base.Mapping_plan.integer (Base.Mapping_plan.find head))
+             else Base.Table.is_enum_inductive head && not (Base.Table.is_custom head)
+           | _ -> false
+      in
+      match b.pattern with
+      | Core.Pattern.Constructor {constructor; _}
+        when native_constructor constructor && Core.Pattern.binds_all n b.pattern
+             && List.for_all ordinary_field b.binders ->
+        (match b.body with
+         | Core.Expr.Bound_variable {index; _} -> index = n + 1
+         | Core.Expr.Construct {constructor = rebuilt; arguments; result_type; _}
+           when GlobRef.CanOrd.equal rebuilt constructor
+                && Base.Core_util.eq_core_type (Base.Type_util.resolve_meta result_type) (Base.Type_util.resolve_meta result)
+                && List.length arguments = n ->
+           List.for_all2 (fun (i, (_, ty)) argument ->
+             let own_field = function Core.Expr.Bound_variable {index; _} -> index = n - i | _ -> false in
+             match argument with
+             | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = [child]}
+               when GlobRef.CanOrd.equal fd.entity use.callee
+                    && Base.Core_util.eq_core_type (Base.Type_util.resolve_meta ty) (Base.Type_util.resolve_meta parameter_type)
+                    && own_field child ->
+               recursive := true;
+               true
+             | e -> own_field e)
+             (List.mapi (fun i b -> (i, b)) b.binders) arguments
+         | _ -> false)
+      | _ -> false
+    in
+    if Array.for_all preserves branches && !recursive then
+      Some (Core.Decl.Value {entity = fd.entity; type_ = fd.type_;
+                             body = Core.Expr.Lambda {l with body = Core.Expr.fresh_rel 1}})
+    else None
+  | _ -> None
+
 let decl = function
   | Core.Decl.Value {entity = r; body = b; type_ = ty} -> Core.Decl.Value {entity = r; body = expr [] 0 b; type_ = ty}
+  | Core.Decl.Recursive_group ({head; tail = []} as fds) ->
+    (match structural_identity head with
+     | Some d -> d
+     | None -> Core.Decl.Recursive_group (Core.Nonempty.map
+         (fun (fd : Core.Recursion.Definition.extracted) -> {fd with Core.Recursion.Definition.body = expr [] 0 fd.body})
+         fds))
   | Core.Decl.Recursive_group fds ->
     Core.Decl.Recursive_group
       (Core.Nonempty.map
