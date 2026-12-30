@@ -270,7 +270,23 @@ Fixpoint rebuild_form (input : form) : form :=
   | Combine lhs scale rhs => Combine (rebuild_form lhs) scale (rebuild_form rhs)
   end.
 
+Record metrics := MetricPair { metric_left : nat; metric_right : nat }.
+
+Definition metric_total (m : metrics) : nat := Nat.add (metric_left m) (metric_right m).
+
+Fixpoint sum_metrics (fuel : nat) (m : metrics) : nat :=
+  match fuel with
+  | O => metric_total m
+  | S remaining =>
+      match m with
+      | MetricPair a b =>
+          let inner := sum_metrics remaining (MetricPair remaining (S remaining)) in
+          Nat.add inner (Nat.add (metric_total m) (Nat.add a b))
+      end
+  end.
+
 End LoopifyStructures.
 
+Crane Extraction NoInline LoopifyStructures.metric_total.
 Set Crane Loopify.
 Crane Extraction "loopify_structures" LoopifyStructures.

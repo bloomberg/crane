@@ -1519,6 +1519,44 @@ and rewrite_enter_stmts ctx stmts =
         let moved x =
           moved_by_plan x && match List.assoc_opt x env with Some ty -> movable ty | None -> false
         in
+        (* When the frame already saves a record by value, its scalar
+           projections can be read from that snapshot on resumption. Keep
+           borrowed parents and projections with ownership work as before. *)
+        let scalar_field ty =
+          match Base.Type_util.unqualify_ty ty with
+          | External (name, []) -> Base.Table.is_trivially_copyable_cpp_name name
+          | Entity_application (r, [], []) ->
+            if Base.Mapping_plan.is_type_head r then
+              Option.has_some (Base.Mapping_plan.integer (Base.Mapping_plan.find r))
+            else Base.Table.is_enum_inductive r && not (Base.Table.is_custom r)
+          | _ -> false
+        in
+        let snapshot x =
+          match Option.map Base.Type_util.unqualify_ty (saved_local_type env x) with
+          | Some (Entity_application (r, _, _)) ->
+               Base.Table.get_record_fields r <> [] && not (Base.Table.is_custom r)
+               && (match binder_of ctx x with
+                   | Some b -> not (List.exists (fun (q : Core_plan.Recursion.passing) ->
+                       Core.Binder.equal q.passed b && ctx.points_into q.into) p.passes)
+                   | None -> false)
+             | _ -> false
+        in
+        let snapshots = List.filter snapshot kept in
+        let projected x =
+          match binder_of ctx x, List.assoc_opt x ctx.bound, List.assoc_opt x env with
+          | Some b, Some (Bind_variable (_, (Declare _ | Declare_deduced _), value)), Some ty
+            when scalar_field ty ->
+            (match Cpp_ir.Typed.head value with
+             | Access (Dot, Local parent, _) | Project (Local parent, _, _) | Member (Local parent, _)
+               when List.exists (Id.equal parent) snapshots ->
+               List.exists (fun (recipe : Core_plan.Recursion.recomputable) ->
+                 Core.Binder.equal b recipe.recomputed
+                 && match recipe.from with [source] -> stands_for ctx source parent | _ -> false)
+                 p.recomputable
+             | _ -> false)
+          | _ -> false
+        in
+        let kept = List.filter (fun x -> not (projected x)) kept in
         let rest, wholes = List.partition (fun x -> not (Id.Set.mem x ctx.aliased && moved x)) kept in
         rest @ wholes
       in

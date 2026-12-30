@@ -109,6 +109,8 @@ int main() {
   ASSERT(shape_node.lhs == rebuilt_node.lhs);
   ASSERT(shape_node.rhs == rebuilt_node.rhs);
 
+  ASSERT(LoopifyStructures::sum_metrics(2u, LoopifyStructures::metrics{10u, 20u}) == 67u);
+
   std::cout << "All structure tests passed!\n";
   return testStatus;
 }
