@@ -271,10 +271,71 @@ let pair_folds defs entity body type_ =
   require (Base.Core_util.ast_size body <= 256);
   Core.Decl.Recursive_group (Core.Nonempty.singleton {Core.Recursion.Definition.entity; body; type_})
 
+(* A closed consumer may observe just the constructor tag. Keep the
+   producer's decisions and bypass construction when all payload work is
+   total, and the selected answer is independent of the bound fields. *)
+let compose_tag defs entity body type_ =
+  let consumer, producer =
+    match body with
+    | X.Lambda {body = X.Apply {callee = X.Global consumer;
+        arguments = [X.Apply {callee = X.Global producer;
+                      arguments = [X.Bound_variable {index = 1; _}]}]}; _} ->
+      (consumer, producer)
+    | _ -> raise_notrace Decline
+  in
+  require (not (Base.Table.is_custom entity) && Base.Core_util.type_maxvar type_ = 0);
+  let unary_term (use : Core.Global_use.extracted) =
+    match Core.Ref.User.Map.find_opt use.callee defs, Specialize.body_of defs use with
+    | Some (Specialize.Term (_, ty)), Some (X.Lambda {parameter; parameter_type; body})
+      when Base.Core_util.type_maxvar ty = 0 -> (parameter, parameter_type, body)
+    | _ -> raise_notrace Decline
+  in
+  let parameter, input, producer_body = unary_term producer in
+  let _, intermediate, consumer_body = unary_term consumer in
+  let output =
+    match type_ with
+    | Core.Type.Arrow {parameter; result; _} when same_type parameter input && scalar result -> result
+    | _ -> raise_notrace Decline
+  in
+  let cases =
+    match consumer_body with
+    | X.Match {scrutinee = X.Bound_variable {index = 1; _};
+               scrutinee_type; branches; _} when same_type scrutinee_type intermediate ->
+      Array.to_list (Array.map (fun (b : _ Core.Match.Branch.at) ->
+        let ctor = branch_fields b in
+        require (same_type b.result_type output);
+        match integer_literal b.body with Some answer -> (ctor, answer) | None -> raise_notrace Decline) branches)
+    | _ -> raise_notrace Decline
+  in
+  let rec payload types = function
+    | X.Bound_variable {index; _} ->
+      index > 0 && (match List.nth_opt types (index - 1) with Some ty -> scalar ty | None -> false)
+    | X.Apply {callee = X.Global use; arguments} ->
+      total_operation use.callee && List.for_all (payload types) arguments
+    | e -> Option.has_some (integer_literal e)
+  in
+  let rec rewrite types = function
+    | X.Construct {constructor; result_type; arguments; _}
+      when native constructor && same_type result_type intermediate
+           && List.for_all (payload types) arguments ->
+      (match List.find_opt (fun (r, _) -> same constructor r) cases with
+       | Some (_, answer) -> answer
+       | None -> raise_notrace Decline)
+    | X.Match m ->
+      X.Match {m with branches = Array.map (fun (b : _ Core.Match.Branch.at) ->
+        {b with result_type = output; body = rewrite (List.rev_map snd b.binders @ types) b.body})
+        m.branches}
+    | _ -> raise_notrace Decline
+  in
+  require (Base.Core_util.ast_size producer_body <= 128);
+  let body = X.Lambda {parameter; parameter_type = input; body = rewrite [input] producer_body} in
+  Core.Decl.Value {entity; body; type_}
+
 let structure program =
   let defs = Specialize.definitions program in
   Modutil.map_struct_decls (function
     | Core.Decl.Value {entity; body; type_} as original ->
       (try compose defs entity body type_ with Decline ->
-       try pair_folds defs entity body type_ with Decline -> original)
+       try pair_folds defs entity body type_ with Decline ->
+       try compose_tag defs entity body type_ with Decline -> original)
     | d -> d) program

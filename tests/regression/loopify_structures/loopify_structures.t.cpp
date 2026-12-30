@@ -100,6 +100,9 @@ int main() {
   ASSERT(deep_summary.weight == 10000u);
   ASSERT(deep_summary.score == 10001u);
 
+  ASSERT(LoopifyStructures::tagged_number(6u) == 0u);
+  ASSERT(LoopifyStructures::tagged_number(7u) == 1u);
+
   std::cout << "All structure tests passed!\n";
   return testStatus;
 }

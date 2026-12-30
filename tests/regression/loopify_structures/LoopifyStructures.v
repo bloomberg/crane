@@ -254,6 +254,14 @@ Record form_summary := summary { weight : nat; score : nat }.
 Definition measure_and_count (input : form) : form_summary :=
   summary (measure_form input) (count_form input).
 
+Definition make_tagged (n : nat) : form :=
+  if Nat.ltb n 7 then Blank else Atom (Nat.mul n n).
+
+Definition tag_number (input : form) : nat :=
+  match input with Blank => 0 | Atom _ => 1 | Envelope _ => 2 | Combine _ _ _ => 3 end.
+
+Definition tagged_number (n : nat) : nat := tag_number (make_tagged n).
+
 End LoopifyStructures.
 
 Set Crane Loopify.
