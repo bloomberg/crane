@@ -57,6 +57,31 @@ int main() {
       quad.quad_map([](uint64_t x) { return x * 2; });
   ASSERT(doubled.quad_sum() == 20u); // 2+4+6+8
 
+  using SearchTree = LoopifyStructures::search_tree;
+  const auto empty = SearchTree::empty();
+  const auto original = SearchTree::branch(
+      SearchTree::branch(empty, 4u, SearchTree::branch(empty, 6u, empty)),
+      8u, SearchTree::branch(empty, 10u, empty));
+
+  const auto duplicate = original.put_key(6u);
+  const auto &root = std::get<SearchTree::Branch>(original.v());
+  const auto &same = std::get<SearchTree::Branch>(duplicate.v());
+  ASSERT(same.left == root.left);
+  ASSERT(same.right == root.right);
+
+  const auto inserted = original.put_key(5u);
+  const auto &different = std::get<SearchTree::Branch>(inserted.v());
+  ASSERT(different.left != root.left);
+  ASSERT(different.right == root.right);
+  const auto &lower = std::get<SearchTree::Branch>(different.left->v());
+  const auto &upper = std::get<SearchTree::Branch>(lower.right->v());
+  ASSERT(std::get<SearchTree::Branch>(upper.left->v()).key == 5u);
+
+  const auto bumped = original.bump_ancestors(6u);
+  const auto &bumped_root = std::get<SearchTree::Branch>(bumped.v());
+  ASSERT(bumped_root.key == 9u);
+  ASSERT(std::get<SearchTree::Branch>(bumped_root.left->v()).key == 4u);
+
   std::cout << "All structure tests passed!\n";
   return testStatus;
 }

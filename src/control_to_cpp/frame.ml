@@ -2552,6 +2552,100 @@ let fix_handler_bindings field_names cf_ps handler =
    scope: as the local is declared, its declaration its only record. *)
 let capture_mode ty = Cpp_ir.Param_mode.spelled ty
 
+(** Prove that all suspended calls rebuild their original parent when their
+    child is unchanged. This lets a base case that returns the current node
+    return the original root directly, discarding the pending rebuilds. *)
+let preserves_root (loop : Control_ir.Term.loop) position =
+  let module C = Control_ir.Term in
+  let module X = Core.Expr in
+  let same_ref = GlobRef.CanOrd.equal in
+  let level depth = function X.Bound_variable {index; _} -> depth - index | _ -> -1 in
+  let native constructor =
+    match constructor with
+    | GlobRef.ConstructRef (ip, _) ->
+      let owner = GlobRef.IndRef ip in
+      not (Base.Table.is_custom owner || Base.Table.is_custom constructor || Base.Table.is_coinductive owner)
+    | _ -> false
+  in
+  let scalar = function
+    | Core.Type.Global_app {head; type_arguments = []; _} ->
+      Base.Table.is_enum_inductive head || Base.Table.is_custom_scalar_ref head
+    | _ -> false
+  in
+  let valid_operation r =
+    let open Base.Mapping_operation in
+    if not (is_operation_head r) then false
+    else
+      let op = find r in
+      op.purity = Pure
+      && List.for_all (function Base.Mapping_descriptor.Reads_component _ -> true | _ -> false) op.facts
+      && List.for_all (fun a ->
+        not a.in_place
+        && match a.use with Base.Mapping_descriptor.(Read | Read_canonical | Ignore) -> true | _ -> false)
+        op.arguments
+  in
+  let rec safe = function
+    | X.Bound_variable _ | X.Erased_value _ -> true
+    | X.Construct {constructor; arguments; _} -> native constructor && List.for_all safe arguments
+    | X.Apply {callee = X.Global use; arguments} -> valid_operation use.callee && List.for_all safe arguments
+    | _ -> false
+  in
+  let resumes = ref false and unchanged = ref false in
+  let root_type = snd (List.nth loop.parameters position) in
+  let same_type ty = Base.Core_util.eq_core_type root_type ty in
+  let rebuilds depth parent (call : C.continue_) ctor unchanged_fields =
+    Control_ir.Loop.equal loop.loop call.target
+    && match parent, List.nth_opt call.arguments position with
+       | Some (original, first, fields), Some child when same_ref original ctor ->
+         let child = level depth child in
+         let is_child = child >= first && child - first < List.length fields
+                        && same_type (snd (List.nth fields (child - first))) in
+         let other_args_safe =
+           List.for_all Fun.id (List.mapi (fun i a -> i = position || safe a) call.arguments)
+         in
+         if is_child && other_args_safe && unchanged_fields first (child - first) (List.length fields)
+         then (resumes := true; true)
+         else false
+       | _ -> false
+  in
+  let rec walk depth parent = function
+    | C.Return e ->
+      if level depth e = position then unchanged := true;
+      safe e
+    | C.Let l -> safe l.value && walk (depth + 1) parent l.body
+    | C.Match m when safe m.scrutinee ->
+      List.for_all (fun (b : C.branch) ->
+        let n = List.length b.binders in
+        let parent =
+          if level depth m.scrutinee <> position then parent
+          else match b.pattern with
+            | Core.Pattern.Constructor {constructor; _}
+              when native constructor && Core.Pattern.binds_all n b.pattern
+                   && List.for_all (fun (_, ty) -> same_type ty || scalar ty) b.binders ->
+              Some (constructor, depth, b.binders)
+            | _ -> None
+        in
+        (level depth m.scrutinee = position || scalar m.scrutinee_type)
+        && walk (depth + n) parent b.body) m.branches
+    | C.Resume {value = C.Continue call;
+                body = C.Return (X.Construct {constructor; result_type; arguments; _}); _}
+      when same_type result_type ->
+      rebuilds depth parent call constructor (fun first hole arity ->
+        List.length arguments = arity
+        && List.for_all Fun.id (List.mapi (fun i a ->
+          level (depth + 1) a = (if i = hole then depth else first + i)) arguments))
+    | C.Continue_into {cells; next} ->
+      (match Core.Nonempty.to_list cells with
+       | [cell] ->
+         rebuilds depth parent next cell.constructor (fun first hole arity ->
+           cell.hole = hole && List.length cell.arguments = arity - 1
+           && List.for_all Fun.id (List.mapi (fun i a ->
+             level depth a = first + (if i < hole then i else i + 1)) cell.arguments))
+       | _ -> false)
+    | _ -> false
+  in
+  walk (List.length loop.parameters) None loop.body && !resumes && !unchanged
+
 let transform_nontail ?(fn_name : string option) ?loop ?(nested = false) ~unit ~varying ?adopted ?entered_by
     ?(entered = fun ~resumes:_ _ -> ()) ?(outer_env = []) ?(binders = []) ?(entered_pointers = fun _ -> false) ~parts
     ~modes check tparams params ret_ty body =
@@ -3030,11 +3124,66 @@ let transform_nontail ?(fn_name : string option) ?loop ?(nested = false) ~unit ~
     and stmts ss = List.iter (iter_stmt_children ~on_expr:expr ~on_stmts:stmts) ss in
     try stmts body; false with Callback -> true
   in
+  let root, enter_branches =
+    match loop, adopted, enter_branches with
+    | Some (Control_ir.Loop.Function origin as target), None, [entry]
+      when not calls_callback ->
+      (match Core_to_control.Lower_control.loop (Unit_plan.Context.control unit) target with
+       | Some (Control_ir.Term.Loop planned) ->
+         let input =
+           List.find_map (fun ((id, ty), (mode : Cpp_ir.Param_mode.t)) ->
+             let borrowed =
+               match ty, mode.role with
+               | Reference (Lvalue, Const inner), Value -> Some (inner, false)
+               | Pointer (Const inner), Receiver -> Some (inner, true)
+               | _ -> None
+             in
+             match List.assoc_opt id binders, borrowed with
+             | Some b, Some (inner, pointer)
+               when mode.ownership = Borrowed && not mode.invalidates_views
+                    && GlobRef.UserOrd.equal b.Core.Binder.origin origin
+                    && b.level >= 0 && b.level < List.length planned.parameters
+                    && Base.Type_util.unqualify_ty ret_ty = Base.Type_util.unqualify_ty inner
+                    && preserves_root planned b.level -> Some (id, ty, pointer)
+             | _ -> None) (List.combine params modes)
+         in
+         (match input with
+          | None -> ([], enter_branches)
+          | Some (current, ty, pointer) ->
+            let used = Cpp_ir.Variables.declared entry.body @ free_vars_body entry.body
+                       @ List.map fst params @ List.map fst outer_env in
+            let rec fresh i =
+              let name = Id.of_string ("_crane_original_root" ^ if i = 0 then "" else string_of_int i) in
+              if List.exists (Id.equal name) used then fresh (i + 1) else name
+            in
+            let original = fresh 0 in
+            let changed = ref false in
+            let rec read_current = function
+              | Move answer -> read_current answer
+              | Dereference (Local id) -> pointer && Id.equal id current
+              | Local id -> not pointer && Id.equal id current
+              | _ -> false
+            in
+            let answer = if pointer then Dereference (Local original) else Local original in
+            let rec rewrite (stmt : stmt) =
+              match stmt with
+              | Expression (Binary (Assign, Local destination, value))
+                when Id.equal destination id_result && read_current value ->
+                changed := true;
+                Return (Some answer)
+              | s -> map_stmt Fun.id rewrite Fun.id s
+            in
+            let entry = {entry with body = List.map rewrite entry.body} in
+            if !changed then ([Bind_variable (original, Declare (ty, None), Local current)], [entry])
+            else ([], enter_branches))
+       | _ -> ([], enter_branches))
+    | _ -> ([], enter_branches)
+  in
   let nested = nested || calls_callback in
   let machine =
-    make_loop_and_return ~nested struct_defs ctx.results init_push
+    root @ (make_loop_and_return ~nested struct_defs ctx.results init_push
       (enter_branches @ call_branches)
-    |> unmove_invariant_params (Id.Set.diff invariant_params final_movable)
+    |> unmove_invariant_params (Id.Set.diff invariant_params final_movable))
   in
   (* A call entering the adopted body the rewrite did not take -- one a
      match bound in place ends, run in a lambda invoked there -- names the

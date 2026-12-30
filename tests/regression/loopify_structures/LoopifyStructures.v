@@ -186,6 +186,27 @@ Fixpoint ltree_max (t1 t2 : ltree) : ltree :=
   | LLeaf _, LNode _ _ _ => t2
   end.
 
+Inductive search_tree :=
+| Empty
+| Branch (left : search_tree) (key : nat) (right : search_tree).
+
+Fixpoint put_key (key : nat) (root : search_tree) : search_tree :=
+  match root with
+  | Empty => Branch Empty key Empty
+  | Branch lhs pivot rhs =>
+      if Nat.ltb key pivot then Branch (put_key key lhs) pivot rhs
+      else if Nat.ltb pivot key then Branch lhs pivot (put_key key rhs)
+      else root
+  end.
+
+Fixpoint bump_ancestors (key : nat) (root : search_tree) : search_tree :=
+  match root with
+  | Branch lhs pivot rhs =>
+      if Nat.ltb key pivot then Branch (bump_ancestors key lhs) (S pivot) rhs
+      else root
+  | Empty => Empty
+  end.
+
 End LoopifyStructures.
 
 Set Crane Loopify.

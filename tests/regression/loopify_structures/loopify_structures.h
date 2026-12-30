@@ -1049,4 +1049,250 @@ struct LoopifyStructures {
       return _result;
     }
   };
+
+  struct search_tree {
+    // TYPES
+    struct Empty {};
+
+    struct Branch {
+      std::shared_ptr<search_tree> left;
+      uint64_t key;
+      std::shared_ptr<search_tree> right;
+    };
+
+    using variant_t = std::variant<Empty, Branch>;
+
+  private:
+    // DATA
+    variant_t v_;
+
+  public:
+    // CREATORS
+    search_tree() {}
+
+    explicit search_tree(Empty _v) : v_(_v) {}
+
+    explicit search_tree(Branch _v) : v_(std::move(_v)) {}
+
+    static search_tree empty() { return search_tree(Empty{}); }
+
+    static search_tree branch(crane::shared_child_slot<search_tree> left,
+                              uint64_t key,
+                              crane::shared_child_slot<search_tree> right) {
+      return search_tree(Branch{left.take(), key, right.take()});
+    }
+
+    // MANIPULATORS
+    ~search_tree() {
+      // Release the children this node alone owns in a loop, not recursively,
+      // so a deep value cannot overflow the stack.
+      std::optional<crane::small_vector<std::shared_ptr<search_tree>>> _pending{};
+      variant_t &_v = v_mut();
+      if (auto *_alt = std::get_if<Branch>(&_v)) {
+        if (_alt->left && _alt->left.use_count() == 1) {
+          (_pending ? *_pending : _pending.emplace())
+              .push_back(std::move(_alt->left));
+        }
+        if (_alt->right && _alt->right.use_count() == 1) {
+          (_pending ? *_pending : _pending.emplace())
+              .push_back(std::move(_alt->right));
+        }
+      }
+      if (!_pending) {
+        return;
+      }
+      crane::small_vector<std::shared_ptr<search_tree>> &_stack = *_pending;
+      auto _drain = [&](variant_t &_v) {
+        if (auto *_alt = std::get_if<Branch>(&_v)) {
+          if (_alt->left && _alt->left.use_count() == 1) {
+            _stack.push_back(std::move(_alt->left));
+          }
+          if (_alt->right && _alt->right.use_count() == 1) {
+            _stack.push_back(std::move(_alt->right));
+          }
+        }
+      };
+      while (!_stack.empty()) {
+        auto _cur = std::move(_stack.back());
+        _stack.pop_back();
+        if (_cur.use_count() == 1) {
+          std::atomic_thread_fence(std::memory_order_acquire);
+          _drain(_cur->v_mut());
+        }
+      }
+    }
+
+    search_tree(const search_tree &) = default;
+    search_tree &operator=(const search_tree &) = default;
+    search_tree(search_tree &&) = default;
+    search_tree &operator=(search_tree &&) = default;
+
+    inline variant_t &v_mut() { return v_; }
+
+    // ACCESSORS
+    const variant_t &v() const { return v_; }
+
+    search_tree bump_ancestors(uint64_t key) const {
+      // Builds the result front to back: _write points at the empty tail the
+      // next cell fills.
+      std::optional<search_tree> _root{};
+      std::shared_ptr<search_tree> *_write = nullptr;
+      const search_tree *cur = this;
+      while (true) {
+        if (std::holds_alternative<Empty>(cur->v())) {
+          auto _value = search_tree::empty();
+          (_write ? *(*_write =
+                          std::make_shared<search_tree>(std::move(_value)))
+                  : _root.emplace(std::move(_value)));
+          break;
+        }
+        const auto &[lhs, pivot, rhs] = std::get<Branch>(cur->v());
+        if (key < pivot) {
+          auto _cell =
+              Branch(nullptr, pivot + 1,
+                     std::make_shared<search_tree>(crane::shared_child(rhs)));
+          search_tree &_node =
+              _write ? *(*_write =
+                             std::make_shared<search_tree>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<Branch>(_node.v_mut()).left;
+          cur = lhs.get();
+        } else {
+          auto _value = *cur;
+          (_write ? *(*_write =
+                          std::make_shared<search_tree>(std::move(_value)))
+                  : _root.emplace(std::move(_value)));
+          break;
+        }
+      }
+      return std::move(*_root);
+    }
+
+    search_tree put_key(uint64_t key) const {
+      const search_tree *_self = this;
+      const search_tree *_crane_original_root = _self;
+
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        const search_tree *_self;
+      };
+
+      struct _after_put_key {
+        uint64_t pivot;
+        std::shared_ptr<search_tree> rhs;
+      };
+
+      struct _after_put_key_in_true {
+        std::shared_ptr<search_tree> lhs;
+        uint64_t pivot;
+      };
+
+      using _frame =
+          std::variant<_call, _after_put_key, _after_put_key_in_true>;
+      search_tree _result{};
+      crane::small_vector<_frame> _stack;
+      _stack.emplace_back(_call{_self});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [_self] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (std::holds_alternative<Empty>(_self->v())) {
+            _result = search_tree::branch(search_tree::empty(), key,
+                                          search_tree::empty());
+          } else {
+            const auto &[lhs, pivot, rhs] = std::get<Branch>(_self->v());
+            if (key < pivot) {
+              _stack.emplace_back(_after_put_key{pivot, rhs});
+              _stack.emplace_back(_call{lhs.get()});
+            } else if (pivot < key) {
+              _stack.emplace_back(_after_put_key_in_true{lhs, pivot});
+              _stack.emplace_back(_call{rhs.get()});
+            } else {
+              return *_crane_original_root;
+            }
+          }
+        } else if (std::holds_alternative<_after_put_key>(_popped)) {
+          auto [pivot, rhs] = std::move(std::get<_after_put_key>(_popped));
+          _stack.pop_back();
+          _result = search_tree::branch(std::move(_result), pivot,
+                                        crane::shared_child(rhs));
+        } else {
+          auto [lhs, pivot] =
+              std::move(std::get<_after_put_key_in_true>(_popped));
+          _stack.pop_back();
+          _result = search_tree::branch(crane::shared_child(lhs), pivot,
+                                        std::move(_result));
+        }
+      }
+      return _result;
+    }
+
+    template <typename P, typename F>
+    P search_tree_rec(P empty, F &&branch) const {
+      return this->template search_tree_rect<P>(std::move(empty), branch);
+    }
+
+    template <typename P, typename F>
+    P search_tree_rect(P empty, F &&branch) const {
+      const search_tree *_self = this;
+
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        const search_tree *_self;
+      };
+
+      struct _after_first_search_tree_rect {
+        std::shared_ptr<search_tree> left;
+        uint64_t key;
+        const search_tree *right;
+      };
+
+      struct _after_second_search_tree_rect {
+        std::shared_ptr<search_tree> left;
+        uint64_t key;
+        const search_tree *right;
+        P search_tree_rect_result;
+      };
+
+      using _frame = std::variant<_call, _after_first_search_tree_rect,
+                                  _after_second_search_tree_rect>;
+      P _result{};
+      crane::nested_stack<_frame> _stack;
+      _stack.emplace_back(_call{_self});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [_self] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (std::holds_alternative<Empty>(_self->v())) {
+            _result = empty;
+          } else {
+            const auto &[left, key, right] = std::get<Branch>(_self->v());
+            _stack.emplace_back(
+                _after_first_search_tree_rect{left, key, right.get()});
+            _stack.emplace_back(_call{left.get()});
+          }
+        } else if (
+                std::holds_alternative<_after_first_search_tree_rect>(_popped)) {
+          auto [left, key, right_ptr] =
+              std::move(std::get<_after_first_search_tree_rect>(_popped));
+          _stack.pop_back();
+          const search_tree &right = *right_ptr;
+          _stack.emplace_back(_after_second_search_tree_rect{
+              std::move(left), key, &right, std::move(_result)});
+          _stack.emplace_back(_call{right_ptr});
+        } else {
+          const search_tree &right =
+              *std::get<_after_second_search_tree_rect>(_popped).right;
+          auto [left, key, _, search_tree_rect_result] =
+              std::move(std::get<_after_second_search_tree_rect>(_popped));
+          _stack.pop_back();
+          _result = branch(*left, std::move(search_tree_rect_result), key,
+                           right, std::move(_result));
+        }
+      }
+      return _result;
+    }
+  };
 };
