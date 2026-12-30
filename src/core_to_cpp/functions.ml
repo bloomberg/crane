@@ -294,67 +294,7 @@ let erase_returned_fn_values cx (ret_ty : Cpp_ir.Lowered.Type.t) (body : Cpp_ir.
     its caller reads ({!erase_returned_fn_values}). *)
 let finish_fn_body cx cod body = dead_unit_returns_to_abort cx cod (erase_returned_fn_values cx cod body)
 
-(** {!Lambda_params.return_captures_by_value} for a function's body;
-    it visits a call's arguments first to last. *)
-let return_captures_by_value (stmts : Cpp_ir.Lowered.Stmt.t list) =
-  let closure (l : _ Cpp_ir.Expr.Lambda.t) : _ Cpp_ir.Expr.Lambda.t =
-    match l.capture with
-    | Runs_in_place ->
-      Base.Probe.violation "closure capture" (Pp.str "a lambda holding references into its frame is returned");
-      {l with capture = Stored}
-    | _ -> l
-  in
-  let rec by_value (l : _ Cpp_ir.Expr.Lambda.t) = closure {l with body = List.map stmt l.body}
-  and expr (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
-    match e with
-    | Lambda l -> Lambda (by_value l)
-    | Call (res, Lambda l, args) -> Call (res, Lambda {l with body = List.map stmt l.body}, List.map expr args)
-    | Call (res, f, args) -> Call (res, expr f, List.map expr args)
-    | Dereference e -> Dereference (expr e)
-    | Move e -> Move (expr e)
-    | Forward (ty, e) -> Forward (ty, expr e)
-    | Aggregate a -> Aggregate {a with values = List.map expr a.values}
-    | Local_aggregate a -> Local_aggregate {a with values = List.map expr a.values}
-    | Binary (op, a, b) -> Binary (op, expr a, expr b)
-    | Unary (op, e) -> Unary (op, expr e)
-    | Access (Dot, e, id) -> Access (Dot, expr e, id)
-    | Scope (e, id, []) -> Scope (expr e, id, [])
-    | Member (e, id) -> Member (expr e, id)
-    | Project (e, id, ty) -> Project (expr e, id, ty)
-    | Access_call (Arrow, e, id, args) -> Access_call (Arrow, expr e, id, List.map expr args)
-    | (Any_cast _ | Coerce _) as e -> Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr ~stmt ~type_:Fun.id ()) e
-    | e -> e
-  and stmt (s : Cpp_ir.Lowered.Stmt.t) : Cpp_ir.Lowered.Stmt.t =
-    match s with
-    | Return (Some e) -> Return (Some (expr e))
-    | Expression e -> Expression (expr e)
-    | If i -> If {condition = expr i.condition; then_ = List.map stmt i.then_; else_ = List.map stmt i.else_}
-    | Switch w ->
-      Switch
-        { w with
-          scrutinee = expr w.scrutinee;
-          branches = List.map (fun (id, body) -> (id, List.map stmt body)) w.branches;
-          default = Option.map (List.map stmt) w.default }
-    | Match (scrut, branches, default) ->
-      Match
-        ( {scrut with expr = expr scrut.expr},
-          List.map (fun (br : _ Cpp_ir.Stmt.Match.branch) -> {br with body = List.map stmt br.body}) branches,
-          Option.map (List.map stmt) default )
-    | Custom_match c ->
-      Custom_match
-        { c with
-          scrutinee = expr c.scrutinee;
-          branches =
-            List.map (fun (b : _ Cpp_ir.Stmt.Custom_match.branch) -> {b with body = List.map stmt b.body}) c.branches }
-    | s -> s
-  in
-  List.map
-    (fun (s : Cpp_ir.Lowered.Stmt.t) : Cpp_ir.Lowered.Stmt.t ->
-      match s with
-      | Return (Some (Lambda ({capture = Runs_in_place; _} as l))) -> Return (Some (Lambda (closure l)))
-      | Return (Some e) -> Return (Some (expr e))
-      | s -> s )
-    stmts
+let return_captures_by_value = Lambda_params.return_captures_by_value
 
 (** [return ty::lazy_([=]() -> cod { return x; })]: the body's result [x], of
     C++ type [cod], suspended whole as the coinductive [core_ret], whose type

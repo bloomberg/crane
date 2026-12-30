@@ -30,7 +30,9 @@ let is_methodified r = Unit_plan.Cpp_names.lookup_method_this_pos r <> None
 
     Under [CRANE_CHECK_IR], a returned lambda holding references is a
     violation.  It is made a closure all the same, so that no build returns
-    references into a frame that is gone. *)
+    references into a frame that is gone. A lambda passed to a call is
+    a separate case: it is conservatively given owned captures because
+    the callee may retain it, without diagnosing it as a direct return. *)
 let return_captures_by_value (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lowered.Stmt.t list =
   let closure (l : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t =
     match l.capture with
@@ -41,12 +43,19 @@ let return_captures_by_value (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lower
   in
   let args f es = List.rev (List.map f (List.rev es)) in
   let rec by_value (l : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) = closure {l with body = List.map stmt l.body}
+  and argument (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
+    match e with
+    | Lambda ({capture = Runs_in_place; _} as l) ->
+      Lambda {l with capture = Stored; body = List.map stmt l.body}
+    | (Any_cast _ | Coerce _ | Move _ | Forward _) as wrapper ->
+      Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:argument ~stmt ~type_:Fun.id ()) wrapper
+    | e -> expr e
   and expr (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
     match e with
     | Lambda l -> Lambda (by_value l)
-    | Call (res, Lambda l, es) -> Call (res, Lambda {l with body = List.map stmt l.body}, args expr es)
+    | Call (res, Lambda l, es) -> Call (res, Lambda {l with body = List.map stmt l.body}, args argument es)
     | Call (res, f, es) ->
-      let es = args expr es in
+      let es = args argument es in
       let f = expr f in
       Call (res, f, es)
     | Dereference e -> Dereference (expr e)
