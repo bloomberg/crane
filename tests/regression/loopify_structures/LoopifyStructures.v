@@ -241,6 +241,19 @@ Fixpoint measure_left (input : form) : nat :=
 
 Definition measure_shifted_left (input : form) : nat := measure_left (shift_form input).
 
+Fixpoint count_form (input : form) : nat :=
+  match input with
+  | Blank => 0
+  | Atom value => Nat.add value 1
+  | Envelope inner => Nat.add 1 (count_form inner)
+  | Combine lhs scale rhs => Nat.add scale (Nat.add (count_form lhs) (count_form rhs))
+  end.
+
+Record form_summary := summary { weight : nat; score : nat }.
+
+Definition measure_and_count (input : form) : form_summary :=
+  summary (measure_form input) (count_form input).
+
 End LoopifyStructures.
 
 Set Crane Loopify.

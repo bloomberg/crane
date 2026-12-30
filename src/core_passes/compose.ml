@@ -186,9 +186,95 @@ let compose defs entity body type_ =
   require (Base.Core_util.ast_size body <= 256);
   Core.Decl.Recursive_group (Core.Nonempty.singleton {Core.Recursion.Definition.entity; body; type_})
 
+(* Fuse two complete scalar folds on the same input. Each matched child
+   contributes one pair, destructured before combining the two answers. *)
+let pair_folds defs entity body type_ =
+  require (Base.Table.should_loopify entity && not (Base.Table.is_custom entity)
+           && Base.Core_util.type_maxvar type_ = 0);
+  let left, right, pair, output =
+    match body with
+    | X.Lambda {body = X.Construct {constructor; result_type; arguments =
+        [X.Apply {callee = X.Global left; arguments = [X.Bound_variable {index = 1; _}]};
+         X.Apply {callee = X.Global right; arguments = [X.Bound_variable {index = 1; _}]}]; _}; _}
+      when native constructor -> (left, right, constructor, result_type)
+    | _ -> raise_notrace Decline
+  in
+  (* Restrict the returned aggregate to a single-constructor type so the
+     recursive answers can be destructured with an exhaustive match. *)
+  require (match pair with GlobRef.ConstructRef ((kn, i), 1) ->
+    Base.Table.get_ind_nb_ctors_opt kn i = Some 1 | _ -> false);
+  let parameter, input, left_ty, left_branches, occurrence = unary_match defs left in
+  let _, right_input, right_ty, right_branches, _ = unary_match defs right in
+  require (same_type input right_input && scalar left_ty && scalar right_ty
+           && Array.length left_branches = Array.length right_branches
+           && Array.length left_branches <= 16);
+  require (match type_ with Core.Type.Arrow {parameter; result; _} ->
+    same_type parameter input && same_type result output | _ -> false);
+  let equations = Array.to_list (Array.map (fun b -> (branch_fields b, b)) right_branches) in
+  let recursive = ref false in
+  let combine (b : _ Core.Match.Branch.at) =
+    let ctor = branch_fields b in
+    let other =
+      match List.find_opt (fun (r, _) -> same r ctor) equations with
+      | Some (_, other) -> other
+      | None -> raise_notrace Decline
+    in
+    require (List.compare_lengths b.binders other.binders = 0
+             && List.for_all2 (fun (_, a) (_, b) -> same_type a b) b.binders other.binders
+             && Base.Core_util.ast_size b.body <= 64 && Base.Core_util.ast_size other.body <= 64);
+    let count = List.length b.binders in
+    let types = Array.of_list (List.rev_map snd b.binders) in
+    let children = List.filter (fun i -> same_type input types.(i - 1)) (List.init count (fun i -> i + 1)) in
+    let n = List.length children in
+    if n > 0 then recursive := true;
+    let substitute fold side term =
+      let used = Array.make count false in
+      let rec go = function
+        | X.Apply {callee = X.Global use; arguments = [X.Bound_variable {index; _}]}
+          when same use.callee fold.Core.Global_use.callee ->
+          require (index > 0 && index <= count && same_type input types.(index - 1) && not used.(index - 1));
+          used.(index - 1) <- true;
+          let slot, _ = List.find (fun (_, child) -> child = index) (List.mapi (fun j x -> (j, x)) children) in
+          X.fresh_rel (2 * (n - slot) - side)
+        | X.Bound_variable {index; _} ->
+          require (index > 0 && index <= count && scalar types.(index - 1));
+          X.fresh_rel (index + 2 * n)
+        | X.Apply {callee = X.Global use; arguments} when total_operation use.callee ->
+          X.Apply {callee = X.Global use; arguments = List.map go arguments}
+        | e -> (match integer_literal e with Some n -> n | None -> raise_notrace Decline)
+      in
+      let result = go term in
+      List.iter (fun i -> require used.(i - 1)) children;
+      result
+    in
+    let left_result = substitute left 0 b.body in
+    let right_result = substitute right 1 other.body in
+    let answer = X.Construct {constructor = pair; arguments = [left_result; right_result];
+                              result_type = output; occurrence = Core.Occurrence.fresh ()} in
+    let body = List.fold_right (fun (j, child) body ->
+      let scrutinee = X.Apply {callee = X.Global (Base.Core_util.self_reference entity);
+                               arguments = [X.fresh_rel (child + 2 * j)]} in
+      let name side = Core.Binder_name.Generated (Id.of_string ("fold_" ^ side ^ "_" ^ string_of_int j)) in
+      let branch = {Core.Match.Branch.binders = [name "left", left_ty; name "right", right_ty];
+                    pattern = Core.Pattern.Constructor {constructor = pair;
+                      fields = [Core.Pattern.Bound_variable 2; Core.Pattern.Bound_variable 1]};
+                    result_type = output; body} in
+      X.Match {scrutinee; scrutinee_type = output; branches = [|branch|];
+               occurrence = Core.Occurrence.fresh ()})
+      (List.mapi (fun j child -> (j, child)) children) answer in
+    {b with body; result_type = output}
+  in
+  let branches = Array.map combine left_branches in
+  require !recursive;
+  let body = X.Lambda {parameter; parameter_type = input;
+    body = X.Match {scrutinee = X.fresh_rel 1; scrutinee_type = input; branches; occurrence}} in
+  require (Base.Core_util.ast_size body <= 256);
+  Core.Decl.Recursive_group (Core.Nonempty.singleton {Core.Recursion.Definition.entity; body; type_})
+
 let structure program =
   let defs = Specialize.definitions program in
   Modutil.map_struct_decls (function
     | Core.Decl.Value {entity; body; type_} as original ->
-      (try compose defs entity body type_ with Decline -> original)
+      (try compose defs entity body type_ with Decline ->
+       try pair_folds defs entity body type_ with Decline -> original)
     | d -> d) program

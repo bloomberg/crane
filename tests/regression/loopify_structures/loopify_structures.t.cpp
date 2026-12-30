@@ -93,6 +93,12 @@ int main() {
     deep = Form::envelope(std::move(deep));
   }
   ASSERT(deep.measure_shifted() == 10001u);
+  const auto summary = LoopifyStructures::measure_and_count(shape);
+  ASSERT(summary.weight == 24u);
+  ASSERT(summary.score == 18u);
+  const auto deep_summary = LoopifyStructures::measure_and_count(deep);
+  ASSERT(deep_summary.weight == 10000u);
+  ASSERT(deep_summary.score == 10001u);
 
   std::cout << "All structure tests passed!\n";
   return testStatus;
