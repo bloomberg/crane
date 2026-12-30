@@ -490,7 +490,11 @@ and rewrite_exprs_expr f e =
 let trim_unused_scalar_fields entries frames =
   let scalar ty =
     match Base.Type_util.unqualify_ty ty with
-    | Entity_application (r, _, _) -> Base.Table.is_enum_inductive r
+    | Entity_application (r, [], []) ->
+      if Base.Mapping_plan.is_type_head r then
+        Option.has_some (Base.Mapping_plan.integer (Base.Mapping_plan.find r))
+      else Base.Table.is_enum_inductive r && not (Base.Table.is_custom r)
+    | External (name, []) -> Base.Table.is_trivially_copyable_cpp_name name
     | _ -> false
   in
   let rec disposable e =
