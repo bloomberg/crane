@@ -285,6 +285,18 @@ Fixpoint sum_metrics (fuel : nat) (m : metrics) : nat :=
       end
   end.
 
+Fixpoint sum_metric_choices (fuel : nat) (m other : metrics) : nat :=
+  match fuel with
+  | O => metric_total m
+  | S remaining =>
+      match m with
+      | MetricPair a b =>
+          let first := sum_metric_choices remaining other m in
+          let second := sum_metric_choices remaining m other in
+          Nat.add first (Nat.add second (Nat.add a b))
+      end
+  end.
+
 End LoopifyStructures.
 
 Crane Extraction NoInline LoopifyStructures.metric_total.

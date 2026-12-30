@@ -111,6 +111,10 @@ int main() {
 
   ASSERT(LoopifyStructures::sum_metrics(2u, LoopifyStructures::metrics{10u, 20u}) == 67u);
 
+  ASSERT(LoopifyStructures::sum_metric_choices(
+      2u, LoopifyStructures::metrics{10u, 20u},
+      LoopifyStructures::metrics{1u, 2u}) == 129u);
+
   std::cout << "All structure tests passed!\n";
   return testStatus;
 }
