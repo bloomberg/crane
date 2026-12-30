@@ -207,6 +207,40 @@ Fixpoint bump_ancestors (key : nat) (root : search_tree) : search_tree :=
   | Empty => Empty
   end.
 
+Inductive form :=
+| Blank
+| Atom (value : nat)
+| Envelope (inner : form)
+| Combine (lhs : form) (scale : nat) (rhs : form).
+
+Fixpoint shift_form (input : form) : form :=
+  match input with
+  | Blank => Blank
+  | Atom value => Atom (Nat.add value 1)
+  | Envelope inner => Envelope (shift_form inner)
+  | Combine lhs scale rhs => Combine (shift_form lhs) scale (shift_form rhs)
+  end.
+
+Fixpoint measure_form (input : form) : nat :=
+  match input with
+  | Blank => 0
+  | Atom value => value
+  | Envelope inner => Nat.add (measure_form inner) 1
+  | Combine lhs scale rhs => Nat.add (Nat.mul scale (measure_form lhs)) (measure_form rhs)
+  end.
+
+Definition measure_shifted (input : form) : nat := measure_form (shift_form input).
+
+Fixpoint measure_left (input : form) : nat :=
+  match input with
+  | Blank => 0
+  | Atom value => value
+  | Envelope inner => measure_left inner
+  | Combine lhs _ _ => measure_left lhs
+  end.
+
+Definition measure_shifted_left (input : form) : nat := measure_left (shift_form input).
+
 End LoopifyStructures.
 
 Set Crane Loopify.

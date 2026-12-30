@@ -82,6 +82,18 @@ int main() {
   ASSERT(bumped_root.key == 9u);
   ASSERT(std::get<SearchTree::Branch>(bumped_root.left->v()).key == 4u);
 
+  using Form = LoopifyStructures::form;
+  const auto shape = Form::combine(Form::atom(2u), 10u,
+                                   Form::envelope(Form::atom(3u)));
+  ASSERT(shape.measure_shifted() == 35u);
+  ASSERT(shape.measure_shifted() == shape.shift_form().measure_form());
+  ASSERT(shape.measure_shifted_left() == shape.shift_form().measure_left());
+  auto deep = Form::atom(0u);
+  for (unsigned i = 0; i < 10000; ++i) {
+    deep = Form::envelope(std::move(deep));
+  }
+  ASSERT(deep.measure_shifted() == 10001u);
+
   std::cout << "All structure tests passed!\n";
   return testStatus;
 }

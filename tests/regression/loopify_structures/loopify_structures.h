@@ -1295,4 +1295,420 @@ struct LoopifyStructures {
       return _result;
     }
   };
+
+  struct form {
+    // TYPES
+    struct Blank {};
+
+    struct Atom {
+      uint64_t value;
+    };
+
+    struct Envelope {
+      std::shared_ptr<form> inner;
+    };
+
+    struct Combine {
+      std::shared_ptr<form> lhs;
+      uint64_t scale;
+      std::shared_ptr<form> rhs;
+    };
+
+    using variant_t = std::variant<Blank, Atom, Envelope, Combine>;
+
+  private:
+    // DATA
+    variant_t v_;
+
+  public:
+    // CREATORS
+    form() {}
+
+    explicit form(Blank _v) : v_(_v) {}
+
+    explicit form(Atom _v) : v_(std::move(_v)) {}
+
+    explicit form(Envelope _v) : v_(std::move(_v)) {}
+
+    explicit form(Combine _v) : v_(std::move(_v)) {}
+
+    static form blank() { return form(Blank{}); }
+
+    static form atom(uint64_t value) { return form(Atom{value}); }
+
+    static form envelope(crane::shared_child_slot<form> inner) {
+      return form(Envelope{inner.take()});
+    }
+
+    static form combine(crane::shared_child_slot<form> lhs, uint64_t scale,
+                        crane::shared_child_slot<form> rhs) {
+      return form(Combine{lhs.take(), scale, rhs.take()});
+    }
+
+    // MANIPULATORS
+    ~form() {
+      // Release the children this node alone owns in a loop, not recursively,
+      // so a deep value cannot overflow the stack.
+      std::optional<crane::small_vector<std::shared_ptr<form>>> _pending{};
+      variant_t &_v = v_mut();
+      if (auto *_alt = std::get_if<Envelope>(&_v)) {
+        if (_alt->inner && _alt->inner.use_count() == 1) {
+          (_pending ? *_pending : _pending.emplace())
+              .push_back(std::move(_alt->inner));
+        }
+      }
+      if (auto *_alt = std::get_if<Combine>(&_v)) {
+        if (_alt->lhs && _alt->lhs.use_count() == 1) {
+          (_pending ? *_pending : _pending.emplace())
+              .push_back(std::move(_alt->lhs));
+        }
+        if (_alt->rhs && _alt->rhs.use_count() == 1) {
+          (_pending ? *_pending : _pending.emplace())
+              .push_back(std::move(_alt->rhs));
+        }
+      }
+      if (!_pending) {
+        return;
+      }
+      crane::small_vector<std::shared_ptr<form>> &_stack = *_pending;
+      auto _drain = [&](variant_t &_v) {
+        if (auto *_alt = std::get_if<Envelope>(&_v)) {
+          if (_alt->inner && _alt->inner.use_count() == 1) {
+            _stack.push_back(std::move(_alt->inner));
+          }
+        }
+        if (auto *_alt = std::get_if<Combine>(&_v)) {
+          if (_alt->lhs && _alt->lhs.use_count() == 1) {
+            _stack.push_back(std::move(_alt->lhs));
+          }
+          if (_alt->rhs && _alt->rhs.use_count() == 1) {
+            _stack.push_back(std::move(_alt->rhs));
+          }
+        }
+      };
+      while (!_stack.empty()) {
+        auto _cur = std::move(_stack.back());
+        _stack.pop_back();
+        if (_cur.use_count() == 1) {
+          std::atomic_thread_fence(std::memory_order_acquire);
+          _drain(_cur->v_mut());
+        }
+      }
+    }
+
+    form(const form &) = default;
+    form &operator=(const form &) = default;
+    form(form &&) = default;
+    form &operator=(form &&) = default;
+
+    inline variant_t &v_mut() { return v_; }
+
+    // ACCESSORS
+    const variant_t &v() const { return v_; }
+
+    uint64_t measure_shifted_left() const {
+      return this->shift_form().measure_left();
+    }
+
+    uint64_t measure_left() const {
+      const form *cur = this;
+      while (true) {
+        if (std::holds_alternative<Blank>(cur->v())) {
+          return 0;
+        } else if (std::holds_alternative<Atom>(cur->v())) {
+          const auto &[value] = std::get<Atom>(cur->v());
+          return value;
+        } else if (std::holds_alternative<Envelope>(cur->v())) {
+          const auto &[inner] = std::get<Envelope>(cur->v());
+          cur = inner.get();
+        } else {
+          const auto &[lhs, _, _] = std::get<Combine>(cur->v());
+          cur = lhs.get();
+        }
+      }
+    }
+
+    uint64_t measure_shifted() const {
+      const form *_self = this;
+
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        const form *_self;
+      };
+
+      struct _after_measure_shifted {};
+
+      struct _after_first_measure_shifted {
+        uint64_t scale;
+        const form *rhs;
+      };
+
+      struct _after_second_measure_shifted {
+        uint64_t scale;
+        uint64_t measure_shifted_result;
+      };
+
+      using _frame = std::variant<_call, _after_measure_shifted,
+                                  _after_first_measure_shifted,
+                                  _after_second_measure_shifted>;
+      uint64_t _result{};
+      crane::small_vector<_frame> _stack;
+      _stack.emplace_back(_call{_self});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [_self] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (std::holds_alternative<Blank>(_self->v())) {
+            _result = 0;
+          } else if (std::holds_alternative<Atom>(_self->v())) {
+            const auto &[value] = std::get<Atom>(_self->v());
+            uint64_t fused_payload_0 = value + 1;
+            _result = fused_payload_0;
+          } else if (std::holds_alternative<Envelope>(_self->v())) {
+            const auto &[inner] = std::get<Envelope>(_self->v());
+            _stack.emplace_back(_after_measure_shifted{});
+            _stack.emplace_back(_call{inner.get()});
+          } else {
+            const auto &[lhs, scale, rhs] = std::get<Combine>(_self->v());
+            _stack.emplace_back(_after_first_measure_shifted{scale, rhs.get()});
+            _stack.emplace_back(_call{lhs.get()});
+          }
+        } else if (std::holds_alternative<_after_measure_shifted>(_popped)) {
+          _stack.pop_back();
+          ++_result;
+        } else if (
+                       std::holds_alternative<_after_first_measure_shifted>(
+                           _popped)) {
+          auto [scale, rhs_ptr] =
+              std::move(std::get<_after_first_measure_shifted>(_popped));
+          _stack.pop_back();
+          const form &rhs = *rhs_ptr;
+          _stack.emplace_back(_after_second_measure_shifted{scale, _result});
+          _stack.emplace_back(_call{rhs_ptr});
+        } else {
+          auto [scale, measure_shifted_result] =
+              std::move(std::get<_after_second_measure_shifted>(_popped));
+          _stack.pop_back();
+          _result = scale * measure_shifted_result + _result;
+        }
+      }
+      return _result;
+    }
+
+    uint64_t measure_form() const {
+      const form *_self = this;
+
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        const form *_self;
+      };
+
+      struct _after_measure_form {};
+
+      struct _after_first_measure_form {
+        uint64_t scale;
+        const form *rhs;
+      };
+
+      struct _after_second_measure_form {
+        uint64_t scale;
+        uint64_t measure_form_result;
+      };
+
+      using _frame =
+          std::variant<_call, _after_measure_form, _after_first_measure_form,
+                       _after_second_measure_form>;
+      uint64_t _result{};
+      crane::small_vector<_frame> _stack;
+      _stack.emplace_back(_call{_self});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [_self] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (std::holds_alternative<Blank>(_self->v())) {
+            _result = 0;
+          } else if (std::holds_alternative<Atom>(_self->v())) {
+            const auto &[value] = std::get<Atom>(_self->v());
+            _result = std::move(value);
+          } else if (std::holds_alternative<Envelope>(_self->v())) {
+            const auto &[inner] = std::get<Envelope>(_self->v());
+            _stack.emplace_back(_after_measure_form{});
+            _stack.emplace_back(_call{inner.get()});
+          } else {
+            const auto &[lhs, scale, rhs] = std::get<Combine>(_self->v());
+            _stack.emplace_back(_after_first_measure_form{scale, rhs.get()});
+            _stack.emplace_back(_call{lhs.get()});
+          }
+        } else if (std::holds_alternative<_after_measure_form>(_popped)) {
+          _stack.pop_back();
+          ++_result;
+        } else if (std::holds_alternative<_after_first_measure_form>(_popped)) {
+          auto [scale, rhs_ptr] =
+              std::move(std::get<_after_first_measure_form>(_popped));
+          _stack.pop_back();
+          const form &rhs = *rhs_ptr;
+          _stack.emplace_back(_after_second_measure_form{scale, _result});
+          _stack.emplace_back(_call{rhs_ptr});
+        } else {
+          auto [scale, measure_form_result] =
+              std::move(std::get<_after_second_measure_form>(_popped));
+          _stack.pop_back();
+          _result = scale * measure_form_result + _result;
+        }
+      }
+      return _result;
+    }
+
+    form shift_form() const {
+      const form *_self = this;
+
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        const form *_self;
+      };
+
+      struct _after_shift_form {};
+
+      struct _after_first_shift_form {
+        uint64_t scale;
+        const form *rhs;
+      };
+
+      struct _after_second_shift_form {
+        uint64_t scale;
+        form shift_form_result;
+      };
+
+      using _frame =
+          std::variant<_call, _after_shift_form, _after_first_shift_form,
+                       _after_second_shift_form>;
+      form _result{};
+      crane::small_vector<_frame> _stack;
+      _stack.emplace_back(_call{_self});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [_self] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (std::holds_alternative<Blank>(_self->v())) {
+            _result = form::blank();
+          } else if (std::holds_alternative<Atom>(_self->v())) {
+            const auto &[value] = std::get<Atom>(_self->v());
+            _result = form::atom(value + 1);
+          } else if (std::holds_alternative<Envelope>(_self->v())) {
+            const auto &[inner] = std::get<Envelope>(_self->v());
+            _stack.emplace_back(_after_shift_form{});
+            _stack.emplace_back(_call{inner.get()});
+          } else {
+            const auto &[lhs, scale, rhs] = std::get<Combine>(_self->v());
+            _stack.emplace_back(_after_first_shift_form{scale, rhs.get()});
+            _stack.emplace_back(_call{lhs.get()});
+          }
+        } else if (std::holds_alternative<_after_shift_form>(_popped)) {
+          _stack.pop_back();
+          _result = form::envelope(std::move(_result));
+        } else if (std::holds_alternative<_after_first_shift_form>(_popped)) {
+          auto [scale, rhs_ptr] =
+              std::move(std::get<_after_first_shift_form>(_popped));
+          _stack.pop_back();
+          const form &rhs = *rhs_ptr;
+          _stack.emplace_back(
+              _after_second_shift_form{scale, std::move(_result)});
+          _stack.emplace_back(_call{rhs_ptr});
+        } else {
+          auto [scale, shift_form_result] =
+              std::move(std::get<_after_second_shift_form>(_popped));
+          _stack.pop_back();
+          _result = form::combine(std::move(shift_form_result), scale,
+                                  std::move(_result));
+        }
+      }
+      return _result;
+    }
+
+    template <typename P, typename F, typename G, typename H>
+    P form_rec(P blank, F &&atom, G &&envelope, H &&combine) const {
+      return this->template form_rect<P>(std::move(blank), atom, envelope,
+                                         combine);
+    }
+
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P form_rect(P blank, F &&atom, G &&envelope, H &&combine) const {
+      const form *_self = this;
+
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        const form *_self;
+      };
+
+      struct _after_form_rect {
+        std::shared_ptr<form> inner;
+      };
+
+      struct _after_first_form_rect {
+        std::shared_ptr<form> lhs;
+        uint64_t scale;
+        const form *rhs;
+      };
+
+      struct _after_second_form_rect {
+        std::shared_ptr<form> lhs;
+        uint64_t scale;
+        const form *rhs;
+        P form_rect_result;
+      };
+
+      using _frame =
+          std::variant<_call, _after_form_rect, _after_first_form_rect,
+                       _after_second_form_rect>;
+      P _result{};
+      crane::nested_stack<_frame> _stack;
+      _stack.emplace_back(_call{_self});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [_self] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (std::holds_alternative<Blank>(_self->v())) {
+            _result = blank;
+          } else if (std::holds_alternative<Atom>(_self->v())) {
+            const auto &[value] = std::get<Atom>(_self->v());
+            _result = atom(value);
+          } else if (std::holds_alternative<Envelope>(_self->v())) {
+            const auto &[inner] = std::get<Envelope>(_self->v());
+            _stack.emplace_back(_after_form_rect{inner});
+            _stack.emplace_back(_call{inner.get()});
+          } else {
+            const auto &[lhs, scale, rhs] = std::get<Combine>(_self->v());
+            _stack.emplace_back(_after_first_form_rect{lhs, scale, rhs.get()});
+            _stack.emplace_back(_call{lhs.get()});
+          }
+        } else if (std::holds_alternative<_after_form_rect>(_popped)) {
+          auto [inner] = std::move(std::get<_after_form_rect>(_popped));
+          _stack.pop_back();
+          _result = envelope(*inner, std::move(_result));
+        } else if (std::holds_alternative<_after_first_form_rect>(_popped)) {
+          auto [lhs, scale, rhs_ptr] =
+              std::move(std::get<_after_first_form_rect>(_popped));
+          _stack.pop_back();
+          const form &rhs = *rhs_ptr;
+          _stack.emplace_back(_after_second_form_rect{std::move(lhs), scale,
+                                                      &rhs,
+                                                      std::move(_result)});
+          _stack.emplace_back(_call{rhs_ptr});
+        } else {
+          const form &rhs = *std::get<_after_second_form_rect>(_popped).rhs;
+          auto [lhs, scale, _, form_rect_result] =
+              std::move(std::get<_after_second_form_rect>(_popped));
+          _stack.pop_back();
+          _result = combine(*lhs, std::move(form_rect_result), scale, rhs,
+                            std::move(_result));
+        }
+      }
+      return _result;
+    }
+  };
 };
