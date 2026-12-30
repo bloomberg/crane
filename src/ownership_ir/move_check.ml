@@ -574,8 +574,12 @@ let escaping ~group ~callees xs ss =
   let mem x = List.exists (Id.equal x) xs in
   let rec expr (e : expr) =
     match e with
-    | Call (_, Local f, args) when List.exists (Id.equal f) callees ->
-      List.iter (fun (a : expr) -> match a with Local x when List.exists (Id.equal x) group -> () | a -> expr a) args
+    | Call (_, Local f, args) ->
+      let passes_partners = List.exists (Id.equal f) callees in
+      List.iter (fun (a : expr) ->
+        match a with
+        | Local x when passes_partners && List.exists (Id.equal x) group -> ()
+        | a -> expr a) args
     | Local x when mem x -> found := x :: !found
     | Lambda l when not (by_reference l) ->
       List.iter (fun x -> if mem x then found := x :: !found) (Cpp_ir.Variables.free_in_expr e)

@@ -74,7 +74,9 @@ let group_call cx group ~depth e =
       List.find_map
         (fun (root, fns) ->
           let j = k - (depth - root) - 1 in
-          if j >= 0 && j < Array.length fns then Some fns.(j) else None )
+          (* Recursive members are stored in declaration order, but the
+             last member is the innermost de Bruijn binder. *)
+          if j >= 0 && j < Array.length fns then Some fns.(Array.length fns - 1 - j) else None )
         group.locals
     with
     | Some l when List.length args = l.arity ->
