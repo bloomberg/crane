@@ -165,19 +165,24 @@ let check_arity env cb =
 
 let get_body lbody = EConstr.of_constr lbody
 
-(** Checks if a constant body is a (co)fixpoint at index [i]. Returns
-    [(is_fix, recd)] or raises [Impossible]. *)
+(** Checks if a constant body is a (co)fixpoint at index [i]. A section
+    can generalize a mutual fixpoint by wrapping it in shared lambdas. *)
 let check_fix env sg cb i =
   match cb.const_body with
   | Def lbody ->
-    ( match EConstr.kind sg (get_body lbody) with
-    | Fix ((_, j), recd) when Int.equal i j ->
-      check_arity env cb;
-      (true, recd)
-    | CoFix (j, recd) when Int.equal i j ->
-      check_arity env cb;
-      (false, recd)
-    | _ -> raise Impossible )
+    let rec peel params body =
+      match EConstr.kind sg body with
+      | Lambda (name, ty, body) -> peel ((name, ty) :: params) body
+      | Fix ((_, j), ((names, _, _) as recd))
+        when Int.equal i j && (params = [] || Array.length names > 1) ->
+        check_arity env cb;
+        (true, params, recd)
+      | CoFix (j, recd) when Int.equal i j && params = [] ->
+        check_arity env cb;
+        (false, params, recd)
+      | _ -> raise Impossible
+    in
+    peel [] (get_body lbody)
   | Undef _ | OpaqueDef _ | Primitive _ | Symbol _ -> raise Impossible
 
 (** Tests equality of two mutual fixpoint declarations (names, bodies,
@@ -191,17 +196,16 @@ let prec_declaration_equal sg (na1, ca1, ta1) (na2, ca2, ta2) =
   && Array.equal (EConstr.eq_constr sg) ta1 ta2
 
 (** Groups consecutive structure fields that form a mutual (co)fixpoint into
-    a single definition with shared bodies. Returns [(labels, is_fix, recd,
-    remaining_struc)]. *)
+    a single definition with shared bodies and outer parameters. *)
 let factor_fix env sg l cb msb =
-  let ((is_fix, recd) as check) = check_fix env sg cb 0 in
+  let is_fix, params, recd = check_fix env sg cb 0 in
   let n =
     Array.length
       (let fi, _, _ = recd in
        fi )
   in
   if Int.equal n 1 then
-    ([|l|], is_fix, recd, msb)
+    ([|l|], is_fix, params, recd, msb)
   else (
     if List.length msb < n - 1 then raise Impossible;
     let msb', msb'' = List.chop (n - 1) msb in
@@ -209,17 +213,22 @@ let factor_fix env sg l cb msb =
     List.iteri
       (fun j -> function
         | l, SFBconst cb' ->
-          let check' = check_fix env sg cb' (j + 1) in
+          let is_fix', params', recd' = check_fix env sg cb' (j + 1) in
           if
             not
-              ( (fst check : bool) == fst check'
-              && prec_declaration_equal sg (snd check) (snd check') )
+              ( is_fix = is_fix'
+              && List.equal
+                   (fun (name, ty) (name', ty') ->
+                     Context.eq_annot (fun _ _ -> true) (EConstr.ERelevance.equal sg) name name'
+                     && EConstr.eq_constr sg ty ty' )
+                   params params'
+              && prec_declaration_equal sg recd recd' )
           then
             raise Impossible;
           labels.(j + 1) <- l
         | _ -> raise Impossible )
       msb';
-    (labels, is_fix, recd, msb'') )
+    (labels, is_fix, params, recd, msb'') )
 
 (** Expanding a [module_alg_expr] into a version without abbreviations or
     functor applications. This is done via a detour to entries (hack proposed by
@@ -407,12 +416,12 @@ let rec extract_structure access env mp reso ~all = function
            whatever its body: the fixpoint is its method's. *)
         if singleton_instance_class ~env (GlobRef.ConstRef (make_cst reso mp l)) <> None then
           raise Impossible;
-        let vl, is_fix, recd, struc = factor_fix env sg l cb struc in
+        let vl, is_fix, params, recd, struc = factor_fix env sg l cb struc in
         let vc = Array.map (make_cst reso mp) vl in
         let ms = extract_structure access env mp reso ~all struc in
         let b = Array.exists Visit.needed_cst vc in
         if all || b then
-          let d = extract_fixpoint env sg vc is_fix recd in
+          let d = extract_fixpoint env sg vc is_fix params recd in
           if (not b) && logical_decl d then
             ms
           else (

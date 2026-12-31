@@ -72,12 +72,14 @@ val extract_with_type :
     @param sg Evar map for universe and constraint tracking
     @param vkn Array of constant names for each mutually recursive component
     @param is_fix [true] for a regular fixpoint, [false] for a cofixpoint
+    @param params Shared outer parameters, innermost first
     @param recd The raw recursive declaration ([fi], [ti], [ci]) from the kernel *)
 val extract_fixpoint :
   env ->
   evar_map ->
   Constant.t array ->
   bool ->
+  (Name.t EConstr.binder_annot * EConstr.t) list ->
   EConstr.rec_declaration ->
   Core.Decl.extracted
 

@@ -370,10 +370,10 @@ struct SectionMutualFix {
     return forest_rect<P>(std::move(fNil), fCons, f);
   }
 
-  static List<uint64_t> tree_sum(const env &e, bool x, const List<uint64_t> &x0,
-                                 const tree &x1);
-  static List<uint64_t> forest_sum(const env &e, const List<uint64_t> &x,
-                                   const forest &x0);
+  static List<uint64_t> tree_sum(const env &e, bool b, List<uint64_t> acc,
+                                 const tree &t);
+  static List<uint64_t> forest_sum(const env &e, List<uint64_t> acc,
+                                   const forest &f);
   static List<uint64_t> go(const env &e, const tree &t);
   static inline const env sample = env{
       List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),

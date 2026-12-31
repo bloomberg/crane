@@ -4205,8 +4205,9 @@ let extract_axiom env sg kn typ =
     @param sg Evar map for [fresh_global] and sort operations
     @param vkn Array of constant names for each mutually recursive function
     @param is_fix [true] for a regular fixpoint, [false] for a cofixpoint
+    @param params Shared outer parameters, innermost first
     @param fi, ti, ci Binder names, types, and bodies of the fixpoint group *)
-let extract_fixpoint env sg vkn is_fix (fi, ti, ci) =
+let extract_fixpoint env sg vkn is_fix params (fi, ti, ci) =
   let n = Array.length vkn in
   let types = Array.make n (Core.Type.Erased Core.Erasure_reason.Proof)
   and terms = Array.make n (Core.Expr.Erased_value Core.Erasure_reason.Proof) in
@@ -4218,18 +4219,29 @@ let extract_fixpoint env sg vkn is_fix (fi, ti, ci) =
       sg
       (List.rev kns)
   in
+  (* A recursive reference inside the block already has the outer
+     parameters in scope. Pass them explicitly when naming the constant. *)
+  let sub =
+    match params with
+    | [] -> sub
+    | _ ->
+      let count = List.length params in
+      let args = Array.init count (fun i -> EConstr.mkRel (count - i)) in
+      List.map (fun f -> EConstr.mkApp (f, args)) sub
+  in
   current_fixpoints := kns;
   Fun.protect ~finally:(fun () -> current_fixpoints := []) (fun () ->
   for i = 0 to n - 1 do
-    if info_of_quality (sort_of env sg ti.(i)) != Logic then
+    let typ = EConstr.it_mkProd ti.(i) params in
+    if info_of_quality (sort_of env sg typ) != Logic then
       try
         let e, t =
           extract_std_constant
             env
             sg
             vkn.(i)
-            (EConstr.Vars.substl sub ci.(i))
-            ti.(i)
+            (EConstr.it_mkLambda (EConstr.Vars.substl sub ci.(i)) params)
+            typ
         in
         terms.(i) <- e;
         types.(i) <- t
